@@ -97,11 +97,27 @@ scripts/sync-pcjs.sh ~/src/pcjs
 scripts/deploy.sh /var/www/pcjs
 ```
 
-The deploy scripts **mirror** the target folder: anything there that is not part of the site is deleted.
+The deploy scripts **mirror** the target folder: anything there that is not part of the site is deleted,
+except the `disks` folder (see below).
 The site works from any virtual directory (paths are resolved relative to `index.html`).
 
 On IIS, `web.config` adds the `.json5` MIME type that PCjs ROM files need. On other servers, serve
 `.json5` as `application/json`.
+
+## Local disk image mirrors
+
+`scripts/sync-disks.ps1` clones or updates the PCjs disk image repositories into `<site>disks`
+(`diskettes`, `gamedisks`, `miscdisks`, `pcsigdisks`) and downloads the prepared hard disk images
+listed in `defs/machines` into `<site>disksharddisks`. `deploy.ps1` copies the script into
+`<site>disks`; run it there:
+
+```powershell
+.sync-disks.ps1                                                  # from GitHub (public PCjs repos)
+.sync-disks.ps1 -SourceUrl http://gitea.example:3000 -Owner me   # from your own mirror (remembered)
+```
+
+Clones are shallow and reset to the latest source commit on each run. IIS (`web.config`) never serves
+`.git` folders, `.ps1` files or the script's saved settings.
 
 ## Adding a machine
 

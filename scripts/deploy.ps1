@@ -36,4 +36,10 @@ if ($LASTEXITCODE -ge 8) {
     throw "robocopy failed with exit code $LASTEXITCODE."
 }
 $global:LASTEXITCODE = 0
+
+# Keep the disk mirror script current in the target's disks folder (run it there to clone/update mirrors).
+$disks = Join-Path $Target 'disks'
+New-Item -ItemType Directory -Force -Path $disks | Out-Null
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'sync-disks.ps1') -Destination $disks -Force
+
 Write-Host "Deployed to $Target"
