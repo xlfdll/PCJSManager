@@ -9,8 +9,9 @@ folder by a sync script.
 
 ## Features
 
-- **Machines**: built-in defaults (read-only) plus your own machines, stored in the browser (localStorage).
-  *Customize* or *Duplicate* creates an editable copy; changes are saved automatically.
+- **Machines**: the sidebar lists your saved machines (stored in the browser's localStorage); changes are
+  saved automatically. *+ Add* opens a searchable list of the default machines (catalog presets, grouped
+  by machine type): *Add* saves an editable copy, *Try* runs a default without saving it.
 - **Hardware settings**: BIOS, ROM BASIC, CPU speed, 8087 coprocessor, memory, video adapter, keyboard
   controls, serial mouse, floppy drives (count and type), serial/parallel ports, sound, auto-start and
   keys typed at startup. DIP switches are derived from these settings.

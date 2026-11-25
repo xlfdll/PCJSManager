@@ -23,8 +23,8 @@
   <div class="layout">
     <aside class="sidebar" aria-label="Machines">
       <div class="sidebar-head">
-        <h1>Machines</h1>
-        <button type="button" class="btn small" id="btnNew">+ New</button>
+        <h1>My machines</h1>
+        <button type="button" class="btn small" id="btnAdd">+ Add</button>
       </div>
       <ul id="machineList" class="machine-list"></ul>
     </aside>
@@ -49,23 +49,17 @@
     </main>
   </div>
 
-  <dialog id="newDialog" aria-labelledby="newDialogTitle">
-    <form method="dialog" id="newForm">
-      <h2 id="newDialogTitle">New machine</h2>
-      <div class="field">
-        <label for="newMachineType">Machine type</label>
-        <div class="control"><select id="newMachineType"></select></div>
+  <dialog id="addDialog" class="wide" aria-labelledby="addDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="addDialogTitle">Add a machine</h2>
+        <p class="hint">Add saves an editable copy to My machines. Try runs a default without saving it.</p>
       </div>
-      <div class="field">
-        <label for="newMachineName">Name</label>
-        <div class="control"><input id="newMachineName" type="text" autocomplete="off"></div>
-      </div>
-      <p class="hint">The new machine starts with the machine type's default settings.</p>
-      <div class="dialog-buttons">
-        <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
-        <button type="submit" class="btn primary" value="create">Create</button>
-      </div>
-    </form>
+      <form method="dialog"><button class="btn" aria-label="Close">✕</button></form>
+    </div>
+    <input id="addSearch" type="search" placeholder="Search machines, e.g. 5150 or MDA" aria-label="Search default machines" autocomplete="off">
+    <p id="addCount" class="hint" aria-live="polite"></p>
+    <ul id="addList" class="add-list"></ul>
   </dialog>
 
   <dialog id="diskDialog" class="wide" aria-labelledby="diskDialogTitle">

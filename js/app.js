@@ -69,12 +69,12 @@ function formatSize(bytes) {
 
 /* ---------- Configurations ---------- */
 
-function allConfigs() {
-    return [...state.presets, ...configStore.list()];
+function savedConfigs() {
+    return configStore.list().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
 function currentConfig() {
-    return allConfigs().find(config => config.id === state.selectedId) || null;
+    return configStore.get(state.selectedId) || null;
 }
 
 function machineDef(config) {
@@ -89,7 +89,7 @@ function select(id) {
 
 function updateSettings(mutate) {
     const config = currentConfig();
-    if (!config || config.preset) return;
+    if (!config) return;
     const def = machineDef(config);
     const settings = JSON.parse(JSON.stringify(config.settings));
     mutate(settings, def);
@@ -103,12 +103,14 @@ function saveConfig(config) {
     render();
 }
 
-function customize(config) {
+/** Saves a copy of a configuration (a default from the Add dialog, or a saved machine) and selects it. */
+function addCopy(config, name) {
     const def = machineDef(config);
-    const copy = createConfig(def, uniqueName(config.preset ? `${config.name} (custom)` : `${config.name} (copy)`), config.settings);
+    const copy = createConfig(def, uniqueName(name), config.settings);
     configStore.put(copy);
     select(copy.id);
-    toast(`Created "${copy.name}". Changes are saved automatically.`);
+    toast(`Added "${copy.name}". Changes are saved automatically.`);
+    return copy;
 }
 
 function uniqueName(base) {
@@ -126,7 +128,7 @@ function render() {
 
 function renderList() {
     const list = $("machineList");
-    const custom = configStore.list().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const configs = savedConfigs();
     const item = config => {
         const def = machineDef(config);
         return h("li", {},
@@ -136,17 +138,14 @@ function renderList() {
                 "aria-current": config.id === state.selectedId ? "true" : undefined,
                 onclick: () => select(config.id)
             },
-            h("span", { class: "machine-icon", "aria-hidden": "true" }, config.preset ? "🔒" : "🖥"),
+            h("span", { class: "machine-icon", "aria-hidden": "true" }, "🖥"),
             h("span", { class: "machine-text" },
                 h("span", { class: "machine-name" }, config.name),
                 h("span", { class: "machine-sub" }, def ? summarize(def, config.settings) : `Unknown machine "${config.machine}"`))));
     };
-    list.replaceChildren(
-        h("li", { class: "list-heading" }, "Defaults"),
-        ...state.presets.map(item),
-        h("li", { class: "list-heading" }, "My machines"),
-        ...(custom.length ? custom.map(item) : [h("li", { class: "list-empty" }, "None yet. Use New or Customize a default.")])
-    );
+    list.replaceChildren(...(configs.length
+        ? configs.map(item)
+        : [h("li", { class: "list-empty" }, "No machines yet. Use + Add to pick one.")]));
 }
 
 /* ---------- Rendering: detail ---------- */
@@ -155,47 +154,42 @@ function renderDetail() {
     const config = currentConfig();
     const detail = $("detailView");
     if (!config) {
-        detail.replaceChildren(h("div", { class: "empty-state" }, h("p", {}, "Select a machine on the left, or create a new one.")));
+        const hasSaved = configStore.list().length > 0;
+        detail.replaceChildren(h("div", { class: "empty-state" },
+            h("h2", {}, hasSaved ? "No machine selected" : "Welcome to XDPCJS"),
+            h("p", {}, hasSaved
+                ? "Select a machine on the left, or add another one."
+                : "Add a machine from the defaults to get started. You can change its hardware and disks afterwards."),
+            h("button", { type: "button", class: "btn primary", onclick: openAddDialog }, "+ Add a machine")));
         return;
     }
     const def = machineDef(config);
-    const readOnly = !!config.preset;
 
     const header = h("div", { class: "detail-head" },
         h("div", { class: "title-block" },
-            readOnly
-                ? h("h2", { class: "config-title" }, config.name)
-                : h("input", {
-                    class: "config-title-input",
-                    value: config.name,
-                    "aria-label": "Machine name",
-                    onchange: event => {
-                        const name = event.target.value.trim();
-                        if (name) { config.name = name; saveConfig(config); } else event.target.value = config.name;
-                    }
-                }),
+            h("input", {
+                class: "config-title-input",
+                value: config.name,
+                "aria-label": "Machine name",
+                onchange: event => {
+                    const name = event.target.value.trim();
+                    if (name) { config.name = name; saveConfig(config); } else event.target.value = config.name;
+                }
+            }),
             h("p", { class: "config-sub" }, def ? `${def.name} · ${summarize(def, config.settings)}` : `Unknown machine type "${config.machine}"`)),
         h("div", { class: "actions" },
             h("button", { type: "button", class: "btn primary", disabled: !def, onclick: () => startMachine(config) }, "▶ Start"),
-            readOnly
-                ? h("button", { type: "button", class: "btn", disabled: !def, onclick: () => customize(config) }, "Customize")
-                : h("button", { type: "button", class: "btn", onclick: () => customize(config) }, "Duplicate"),
+            h("button", { type: "button", class: "btn", disabled: !def, onclick: () => addCopy(config, `${config.name} (copy)`) }, "Duplicate"),
             h("details", { class: "menu" },
                 h("summary", { class: "btn" }, "More ▾"),
                 h("div", { class: "menu-items" },
                     h("button", { type: "button", onclick: () => downloadConfig(config) }, "Download configuration (.json)"),
                     h("button", { type: "button", disabled: !def, onclick: () => downloadXML(config) }, "Download PCjs machine XML"),
                     h("button", { type: "button", disabled: !def, onclick: () => openInNewTab(config) }, "Start in new tab"),
-                    !readOnly && h("button", { type: "button", onclick: () => resetToDefaults(config) }, "Reset to defaults"),
-                    !readOnly && h("button", { type: "button", class: "danger", onclick: () => deleteConfig(config) }, "Delete")))));
+                    h("button", { type: "button", disabled: !def, onclick: () => resetToDefaults(config) }, "Reset to defaults"),
+                    h("button", { type: "button", class: "danger", onclick: () => deleteConfig(config) }, "Delete")))));
 
     const parts = [header];
-    if (readOnly) {
-        parts.push(h("div", { class: "banner" },
-            "This is a built-in default and can't be edited. ",
-            h("button", { type: "button", class: "link", onclick: () => customize(config) }, "Customize"),
-            " creates an editable copy in My machines."));
-    }
     if (!def) {
         parts.push(h("div", { class: "banner error" }, "This configuration refers to a machine type that is not in defs/catalog.json."));
         detail.replaceChildren(...parts);
@@ -215,7 +209,7 @@ function renderDetail() {
             "aria-controls": "tabpanel",
             onclick: () => { state.tab = tab.id; renderDetail(); }
         }, tab.label)));
-    const panel = h("fieldset", { class: "tabpanel", id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}`, disabled: readOnly });
+    const panel = h("div", { class: "tabpanel", id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}` });
     panel.append(...renderTab(state.tab, config, def));
     parts.push(tabs, panel);
     detail.replaceChildren(...parts);
@@ -401,7 +395,7 @@ function resetToDefaults(config) {
 function deleteConfig(config) {
     if (!confirm(`Delete "${config.name}"? This can't be undone. Download its configuration first if you want to keep it.`)) return;
     configStore.remove(config.id);
-    select(state.presets[0]?.id || configStore.list()[0]?.id || null);
+    select(savedConfigs()[0]?.id || null);
     toast(`Deleted "${config.name}".`);
 }
 
@@ -454,7 +448,7 @@ function openInNewTab(config) {
 
 function startMachine(config) {
     state.running = { id: config.id, name: config.name, url: runURL(config) };
-    $("runTitle").textContent = config.name;
+    $("runTitle").textContent = config.preset ? `${config.name} (trying, not saved)` : config.name;
     $("runFrame").src = state.running.url;
     $("detailView").hidden = true;
     $("runView").hidden = false;
@@ -471,24 +465,66 @@ function stopMachine() {
     document.body.classList.remove("running");
 }
 
-/* ---------- New machine dialog ---------- */
+/* ---------- Add machine dialog ---------- */
 
-function openNewDialog() {
-    const dialog = $("newDialog");
-    const select = $("newMachineType");
-    select.replaceChildren(...state.catalog.machines.map(m => h("option", { value: m.id }, m.name)));
-    $("newMachineName").value = "";
-    $("newMachineName").placeholder = state.catalog.machines[0]?.name || "";
-    dialog.showModal();
+/**
+ * Entries offered by the Add dialog: every catalog preset, plus a "default settings" entry for any
+ * machine type that has no preset, grouped by machine type in catalog order.
+ */
+function addEntries() {
+    const groups = state.catalog.machines.map(def => {
+        let entries = state.presets.filter(preset => preset.machine === def.id);
+        if (!entries.length) {
+            entries = [{
+                id: `default-${def.id}`,
+                name: `${def.name} (default settings)`,
+                machine: def.id,
+                settings: normalizeSettings(def, {}),
+                preset: true
+            }];
+        }
+        return { def, entries };
+    });
+    return groups;
 }
 
-function createFromDialog() {
-    const def = state.catalog.machineById.get($("newMachineType").value);
-    if (!def) return;
-    const config = createConfig(def, uniqueName($("newMachineName").value.trim() || def.name));
-    configStore.put(config);
-    state.tab = "machine";
-    select(config.id);
+function openAddDialog() {
+    $("addSearch").value = "";
+    $("addDialog").showModal();
+    $("addSearch").focus();
+    renderAddList();
+}
+
+function renderAddList() {
+    const terms = $("addSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = text => terms.every(term => text.toLowerCase().includes(term));
+    const groups = [];
+    let total = 0;
+    for (const { def, entries } of addEntries()) {
+        const header = [def.name, def.vendor, def.year].filter(Boolean).join(" ");
+        const shown = entries.filter(entry => matches(`${header} ${entry.name} ${summarize(def, entry.settings)}`));
+        if (!shown.length) continue;
+        total += shown.length;
+        groups.push(h("li", { class: "add-group" },
+            h("div", { class: "add-group-head" },
+                h("span", { class: "add-group-name" }, def.name),
+                h("span", { class: "muted" }, [def.vendor, def.year].filter(Boolean).join(" · "))),
+            h("ul", { class: "add-entries" }, shown.map(entry => h("li", { class: "add-entry" },
+                h("div", { class: "add-entry-text" },
+                    h("span", { class: "machine-name" }, entry.name),
+                    h("span", { class: "machine-sub" }, summarize(def, entry.settings))),
+                h("div", { class: "add-entry-actions" },
+                    h("button", {
+                        type: "button", class: "btn small", title: "Run this machine without saving it",
+                        onclick: () => { $("addDialog").close(); startMachine(entry); }
+                    }, "▶ Try"),
+                    h("button", {
+                        type: "button", class: "btn small primary",
+                        onclick: () => { $("addDialog").close(); state.tab = "machine"; addCopy(entry, entry.name); }
+                    }, "Add")))))));
+    }
+    $("addCount").textContent = terms.length ? `${total} match${total === 1 ? "" : "es"}` : "";
+    $("addList").replaceChildren(...(groups.length ? groups : [h("li", { class: "muted add-none" }, "No default machines match.")]));
 }
 
 /* ---------- Disk dialog ---------- */
@@ -607,17 +643,14 @@ async function uploadImages(files) {
 /* ---------- Startup ---------- */
 
 function wireStaticUI() {
-    $("btnNew").addEventListener("click", openNewDialog);
+    $("btnAdd").addEventListener("click", openAddDialog);
+    $("addSearch").addEventListener("input", renderAddList);
     $("btnImport").addEventListener("click", () => $("importFile").click());
     $("btnExportAll").addEventListener("click", exportAll);
     $("importFile").addEventListener("change", event => {
         const file = event.target.files[0];
         event.target.value = "";
         if (file) importFile(file);
-    });
-
-    $("newForm").addEventListener("submit", event => {
-        if (event.submitter?.value === "create") createFromDialog();
     });
 
     $("btnStop").addEventListener("click", stopMachine);
@@ -670,7 +703,7 @@ async function init() {
 
     let saved = null;
     try { saved = localStorage.getItem(SELECTED_KEY); } catch { /* storage unavailable */ }
-    const ids = allConfigs().map(config => config.id);
+    const ids = savedConfigs().map(config => config.id);
     state.selectedId = ids.includes(saved) ? saved : ids[0] || null;
     render();
 }
