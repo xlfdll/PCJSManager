@@ -11,7 +11,8 @@ folder by a sync script.
 
 - **Machines**: the sidebar lists your saved machines (stored in the browser's localStorage); changes are
   saved automatically. *+ Add* opens a searchable list of the default machines (catalog presets, grouped
-  by machine type): *Add* saves an editable copy, *Try* runs a default without saving it.
+  by machine type) in a sortable list view or a tile view: *Add* saves an editable copy, *Try* runs a
+  default without saving it.
 - **Hardware settings**: BIOS, ROM BASIC, CPU and speed, math coprocessor, memory, video adapter,
   keyboard controls, serial mouse, floppy drives (count and type), hard disks (count and drive type),
   serial/parallel ports, sound, auto-start and keys typed at startup. DIP switches (PC, XT) and CMOS
@@ -26,6 +27,9 @@ folder by a sync script.
 - **Import / export**: download one configuration or all of them as JSON, and import them again
   (imports never overwrite existing machines).
 - **Download PCjs machine XML** for a configuration.
+- **File dialogs** show named filters ("XDPCJS Machine Configurations (*.json)", "Disk Images (...)")
+  in Chrome and Edge when the site is served over HTTPS or from localhost; elsewhere they fall back to
+  a plain file input and a regular download.
 - Machines run in an embedded view (*Stop*, *Restart*, *New tab*) or in their own tab via
   `run.html#config=...`.
 
@@ -55,6 +59,7 @@ js/
   machinexml.js     builds PCjs machine XML; machine families (DIP switch logic) live here
   disks.js          PCjs diskette library + local images (IndexedDB)
   share.js          configuration <-> URL hash
+  files.js          open/save dialogs with named file type filters
   run.js            run.html logic
 css/theme.css       color tokens shared by both pages (light/dark)
 defs/

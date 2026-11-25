@@ -261,18 +261,6 @@ export function parseImport(text, catalog) {
     return { imported, skipped };
 }
 
-/** Triggers a browser download of text content. */
-export function downloadText(filename, text, type = "application/json") {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export function safeFileName(name) {
     return (name || "machine").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, " ").trim() || "machine";
 }

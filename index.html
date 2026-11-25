@@ -49,17 +49,39 @@
     </main>
   </div>
 
-  <dialog id="addDialog" class="wide" aria-labelledby="addDialogTitle">
+  <dialog id="addDialog" class="xwide" aria-labelledby="addDialogTitle">
     <div class="dialog-head">
       <div>
         <h2 id="addDialogTitle">Add a machine</h2>
-        <p class="hint">Add saves an editable copy to My machines. Try runs a default without saving it.</p>
+        <p class="hint">Select a default machine, then Add it to My machines or Try it without saving.</p>
       </div>
       <form method="dialog"><button class="btn" aria-label="Close">✕</button></form>
     </div>
-    <input id="addSearch" type="search" placeholder="Search machines, e.g. 5150 or MDA" aria-label="Search default machines" autocomplete="off">
-    <p id="addCount" class="hint" aria-live="polite"></p>
-    <ul id="addList" class="add-list"></ul>
+    <div class="add-toolbar">
+      <input id="addSearch" type="search" placeholder="Search, e.g. 5150, VGA or Windows" aria-label="Search default machines" autocomplete="off">
+      <select id="addType" aria-label="Machine type"></select>
+      <select id="addSortSelect" aria-label="Sort by" hidden></select>
+      <div class="segmented" role="group" aria-label="View">
+        <button type="button" class="seg" data-view="list" aria-pressed="true" title="List view">☰ List</button>
+        <button type="button" class="seg" data-view="tiles" aria-pressed="false" title="Tile view">▦ Tiles</button>
+      </div>
+    </div>
+    <div class="add-view">
+      <div class="listview" id="addListView">
+        <table class="listview-table" role="grid" aria-labelledby="addDialogTitle">
+          <thead><tr id="addHead"></tr></thead>
+          <tbody id="addRows"></tbody>
+        </table>
+      </div>
+      <div class="tiles" id="addTiles" role="listbox" aria-labelledby="addDialogTitle" hidden></div>
+    </div>
+    <div class="add-footer">
+      <div id="addDetails" class="add-details" aria-live="polite"></div>
+      <div class="dialog-buttons">
+        <button type="button" class="btn" id="addTry" disabled title="Run the selected machine without saving it">▶ Try</button>
+        <button type="button" class="btn primary" id="addConfirm" disabled>Add</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="diskDialog" class="wide" aria-labelledby="diskDialogTitle">
@@ -84,7 +106,6 @@
     <div class="dialog-pane" data-pane="local" hidden>
       <div class="pane-actions">
         <button type="button" class="btn" id="btnUpload">Upload image…</button>
-        <input type="file" id="imageFile" accept=".img,.ima,.dsk,.flp,.vfd,.json,application/octet-stream" multiple hidden>
       </div>
       <ul id="localList" class="pick-list"></ul>
       <p class="hint">Images are kept in this browser (IndexedDB) and are never uploaded to the server. Use Save in the machine's drive controls to download a modified disk.</p>
@@ -98,8 +119,6 @@
       <p class="hint">A raw sector image (.img) or a PCjs .json image. Other servers must allow cross-origin requests (CORS).</p>
     </div>
   </dialog>
-
-  <input type="file" id="importFile" accept=".json,application/json" hidden>
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script type="module" src="js/app.js"></script>
