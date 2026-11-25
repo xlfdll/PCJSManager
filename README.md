@@ -108,17 +108,18 @@ On IIS, `web.config` adds the `.json5` MIME type that PCjs ROM files need. On ot
 
 ## Local disk image mirrors
 
-`scripts/sync-disks.ps1` clones or updates the PCjs disk image repositories into `<site>disks`
-(`diskettes`, `gamedisks`, `miscdisks`, `pcsigdisks`) and downloads the prepared hard disk images
-listed in `defs/machines` into `<site>disksharddisks`. `deploy.ps1` copies the script into
-`<site>disks`; run it there:
+`scripts/sync-disks.ps1` (Windows) and `scripts/sync-disks.sh` (Linux; bash 4+, git, curl) clone or
+update the official PCjs disk image repositories on GitHub into `<site>/disks` (`diskettes`,
+`gamedisks`, `miscdisks`, `pcsigdisks`) and download the prepared hard disk images listed in
+`defs/machines` into `<site>/disks/harddisks`. The deploy scripts copy both scripts into
+`<site>/disks`; run one there:
 
-```powershell
-.sync-disks.ps1                                                  # from GitHub (public PCjs repos)
-.sync-disks.ps1 -SourceUrl http://gitea.example:3000 -Owner me   # from your own mirror (remembered)
+```
+.\sync-disks.ps1        # Windows PowerShell
+./sync-disks.sh         # Linux
 ```
 
-Each run also writes `<site>\disks\index.json`, the inventory XDPCJS reads: mirrored collections and
+Each run also writes `<site>/disks/index.json`, the inventory XDPCJS reads: mirrored collections and
 hard disk images then load from this server (the disk picker marks them *This server*, and the disk
 list inside a running machine uses them too); everything else still loads from pcjs.org. *⚙ Settings* chooses how the mirror is used: **Automatic**
 (default; mirror first, then pcjs.org), **Online** (always pcjs.org) or **Offline** (mirror only; other
@@ -126,7 +127,7 @@ disks are hidden and never downloaded). It also shows the mirror's status. A col
 `index.json` is assumed complete.
 
 Clones are shallow and reset to the latest source commit on each run. IIS (`web.config`) never serves
-`.git` folders, `.ps1` files or the script's saved settings.
+`.git` folders or the `.ps1`/`.sh` scripts.
 
 ## Adding a machine
 

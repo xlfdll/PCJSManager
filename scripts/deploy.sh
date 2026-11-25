@@ -46,4 +46,9 @@ rsync -a --delete \
     --exclude=/README.md --exclude=/.gitignore --exclude=/.gitattributes \
     "$root/" "$target/"
 
+# Keep the disk mirror scripts current in the target's disks folder (run one there to clone/update mirrors).
+mkdir -p -- "$target/disks"
+cp -f -- "$root/scripts/sync-disks.sh" "$root/scripts/sync-disks.ps1" "$target/disks/"
+chmod +x "$target/disks/sync-disks.sh" 2>/dev/null || true
+
 echo "Deployed to $target"

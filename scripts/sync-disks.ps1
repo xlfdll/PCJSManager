@@ -1,20 +1,20 @@
 <#
 .SYNOPSIS
-    Clones or updates local mirrors of the PCjs disk image repositories, and downloads the prepared
-    hard disk images, into a disks folder next to the XDPCJS site.
+    Clones or updates local mirrors of the official PCjs disk image repositories (GitHub), and downloads
+    the prepared hard disk images, into a disks folder next to the XDPCJS site.
 
 .DESCRIPTION
     Layout (matches the paths PCjs uses for its disk servers):
 
-        <Destination>\diskettes\    <- <SourceUrl>/<Owner>/pcjs-diskettes
-        <Destination>\gamedisks\    <- <SourceUrl>/<Owner>/pcjs-gamedisks
-        <Destination>\miscdisks\    <- <SourceUrl>/<Owner>/pcjs-miscdisks
-        <Destination>\pcsigdisks\   <- <SourceUrl>/<Owner>/pcjs-pcsigdisks
-        <Destination>\harddisks\    <- <HardDiskUrl> (no public repository; individual downloads)
+        <Destination>\diskettes\    <- https://github.com/jeffpar/pcjs-diskettes
+        <Destination>\gamedisks\    <- https://github.com/jeffpar/pcjs-gamedisks
+        <Destination>\miscdisks\    <- https://github.com/jeffpar/pcjs-miscdisks
+        <Destination>\pcsigdisks\   <- https://github.com/jeffpar/pcjs-pcsigdisks
+        <Destination>\harddisks\    <- https://harddisks.pcjs.org (no public repository; individual downloads)
 
-    The source defaults to the public PCjs repositories on GitHub; point -SourceUrl/-Owner at your own
-    mirror (e.g. a Gitea server) instead. Settings given on the command line are saved to
-    sync-disks.config.json in the destination folder and reused on later runs.
+    -SourceUrl/-Owner can point a single run at another copy of the repositories; nothing is remembered
+    between runs, and every run points existing clones at the source it uses (so clones made from
+    another mirror switch back to GitHub on the next normal run).
 
     Repositories are shallow clones (latest files only). Updating fetches the latest commit and resets
     to it, so a mirror always matches its source and never accumulates history; local changes inside
@@ -23,23 +23,24 @@
     The hard disk image list is read from the site's machine definitions (<site>\defs\machines\*.json,
     where <site> is the destination's parent folder), so it follows the machines XDPCJS offers.
 
-    Git asks for credentials if the repositories are private (Git Credential Manager remembers them).
+    At the end, index.json is written: the inventory XDPCJS reads to load mirrored disks locally.
+
+    Bash equivalent: sync-disks.sh.
 
 .PARAMETER Destination
     Folder that receives the mirrors. Default: the script's own folder when it is named "disks"
     (copy the script into <site>\disks and run it there).
 
 .EXAMPLE
-    .\sync-disks.ps1                                                  # from GitHub (public PCjs repos)
-    .\sync-disks.ps1 -SourceUrl http://gitea.example:3000 -Owner me   # from your own mirror; remembered
-    .\sync-disks.ps1 -Repos diskettes -SkipHardDisks                  # one repository only
-    .\sync-disks.ps1 -Destination D:\www\pcjs\disks                   # script kept elsewhere
+    .\sync-disks.ps1                                   # clone or update everything from GitHub
+    .\sync-disks.ps1 -Repos diskettes -SkipHardDisks   # one repository only
+    .\sync-disks.ps1 -Destination D:\www\pcjs\disks    # script kept elsewhere
 #>
 [CmdletBinding()]
 param(
-    [string]$SourceUrl,
-    [string]$Owner,
-    [string]$HardDiskUrl,
+    [string]$SourceUrl = 'https://github.com',
+    [string]$Owner = 'jeffpar',
+    [string]$HardDiskUrl = 'https://harddisks.pcjs.org',
     [string]$Destination,
     # Repository suffixes (pcjs-<name>); each is cloned into a folder of the same name.
     [string[]]$Repos = @('diskettes', 'gamedisks', 'miscdisks', 'pcsigdisks'),
@@ -65,22 +66,12 @@ if (-not $Destination) {
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 $Destination = (Resolve-Path -LiteralPath $Destination).Path
 
-# ---------- Settings (remembered between runs) ----------
-
-$configPath = Join-Path $Destination 'sync-disks.config.json'
-$config = [ordered]@{
-    SourceUrl   = 'https://github.com'
-    Owner       = 'jeffpar'
-    HardDiskUrl = 'https://harddisks.pcjs.org'
+$SourceUrl = $SourceUrl.TrimEnd('/')
+$HardDiskUrl = $HardDiskUrl.TrimEnd('/')
+Write-Host "Source: $SourceUrl/$Owner"
+if (Test-Path -LiteralPath (Join-Path $Destination 'sync-disks.config.json')) {
+    Write-Warning "sync-disks.config.json is no longer used (the source is GitHub unless given on the command line); you can delete it."
 }
-if (Test-Path -LiteralPath $configPath) {
-    $saved = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
-    foreach ($name in @($config.Keys)) { if ($saved.$name) { $config[$name] = $saved.$name } }
-}
-if ($SourceUrl) { $config.SourceUrl = $SourceUrl.TrimEnd('/') }
-if ($Owner) { $config.Owner = $Owner }
-if ($HardDiskUrl) { $config.HardDiskUrl = $HardDiskUrl.TrimEnd('/') }
-Write-Utf8File $configPath ($config | ConvertTo-Json)
 
 $failures = New-Object System.Collections.Generic.List[string]
 
@@ -106,7 +97,7 @@ if (-not $SkipRepos) {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git was not found on PATH.' }
 
     foreach ($name in $Repos) {
-        $url = "$($config.SourceUrl)/$($config.Owner)/pcjs-$name.git"
+        $url = "$SourceUrl/$Owner/pcjs-$name.git"
         $dir = Join-Path $Destination $name
         Write-Host ""
         Write-Host "== $name ($url)" -ForegroundColor Cyan
@@ -140,7 +131,7 @@ if (-not $SkipRepos) {
 
 if (-not $SkipHardDisks) {
     Write-Host ""
-    Write-Host "== harddisks ($($config.HardDiskUrl))" -ForegroundColor Cyan
+    Write-Host "== harddisks ($HardDiskUrl)" -ForegroundColor Cyan
 
     $defs = Join-Path (Split-Path -Parent $Destination) 'defs\machines'
     $paths = @()
@@ -162,7 +153,7 @@ if (-not $SkipHardDisks) {
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
         $temp = "$target.download"
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri "$($config.HardDiskUrl)/$path" -OutFile $temp
+            Invoke-WebRequest -UseBasicParsing -Uri "$HardDiskUrl/$path" -OutFile $temp
             Move-Item -LiteralPath $temp -Destination $target -Force
             Write-Host "Downloaded $path"
             $downloaded++
@@ -191,7 +182,7 @@ if (Test-Path -LiteralPath $hardDiskRoot) {
 }
 [ordered]@{
     generated   = (Get-Date).ToString('s')
-    source      = "$($config.SourceUrl)/$($config.Owner)"
+    source      = "$SourceUrl/$Owner"
     collections = $collections
     harddisks   = $hardDisks
 } | ConvertTo-Json | ForEach-Object { Write-Utf8File (Join-Path $Destination 'index.json') $_ }
