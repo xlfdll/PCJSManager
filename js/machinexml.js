@@ -255,7 +255,8 @@ export async function buildMachine(catalog, config, options = {}) {
             model: cpu.model,
             cycles: cpu.cycles,
             multiplier: settings.speed && settings.speed !== 1 ? settings.speed : undefined,
-            autoStart: settings.autoStart ? undefined : "false",
+            // With a debugger, PCjs waits for Run unless told otherwise, so auto-start is explicit then.
+            autoStart: settings.autoStart ? (settings.debugger ? "true" : undefined) : "false",
             pos: "left",
             padLeft: "8px",
             padBottom: "8px"
@@ -330,6 +331,14 @@ export async function buildMachine(catalog, config, options = {}) {
 
     const fpu = findChoice(def, "fpu", settings.fpu);
     if (fpu && fpu.model) out.push(`<fpu${attrs({ id: fpu.id || "fpu", model: fpu.model })}/>`);
+
+    // Debugger: PCjs's debugger component plus its console panel (command line, output, registers matching
+    // the CPU, Run/Step). It only works with the uncompiled PCjs build, which run.html loads for these machines.
+    if (settings.debugger) {
+        out.push(`<debugger id="debugger"/>`);
+        const panel = catalog.runtime.debugPanels?.[cpu.model] || catalog.runtime.debugPanels?.["8088"];
+        if (panel) out.push(await inlineComponent(panel));
+    }
 
     const keyboard = findChoice(def, "keyboard", settings.keyboard);
     if (keyboard?.ref) out.push(await inlineComponent(keyboard.ref));

@@ -42,6 +42,11 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   stay viewable but locked, and the header offers *Screenshot* (PNG of the display), *New tab*,
   *Restart* and *Stop*. One machine runs at a time per page; *New tab* (or `run.html#config=...`) runs
   more in parallel. A default being tried appears in the list until it is stopped or saved.
+- **Debugger** (Options tab, per machine): PCjs's debugger console under the screen: a command line
+  (`?` for help; e.g. `r` registers, `u` unassemble, `d` dump, `bp` breakpoints), output, live registers
+  and flags matching the CPU (8088/8086, 80286 or 80386 panel), and Run / Step / Reset. Machines with it
+  load PCjs's uncompiled build (`pcx86-uncompiled.js`, 3.6 MB, with internal checks on, so slower);
+  `run.html` picks the build while the page loads.
 - **Remembered floppies**: in a saved machine, a disk loaded with the drive controls under the screen
   (Load, or Mount for a file, which is then stored in this browser) becomes that drive's startup disk
   (Options tab: *Remember floppies loaded while running*, on by default).

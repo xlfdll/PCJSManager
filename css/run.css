@@ -192,3 +192,28 @@ html.embedded .pcx86-machine > h3 { display: none; }
   .pcx86-machine select { font-size: 16px; max-width: 100%; }
   .pcx86-fdc, .pcx86-cpu, .pcx86-keyboard, .pcx86-hdc { padding-left: 4px !important; }
 }
+
+/* ---------- Debugger console (PCjs panel) ---------- */
+
+.pcx86-panel { padding: 8px !important; }
+.pcx86-panel .pcjs-name, .pcx86-panel > .pcjs-container > .pcjs-name {
+  color: var(--muted); font: 600 13px var(--font);
+}
+.pcx86-machine textarea,
+.pcx86-machine input[type="text"] {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 12.5px/1.4 var(--mono);
+  padding: 6px 8px;
+}
+.pcx86-machine input[type="text"] { height: 30px; min-width: 220px; }
+.pcx86-machine .pcjs-register, .pcx86-machine .pcjs-flag {
+  border-color: var(--border) !important;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: var(--mono);
+}
+.pcx86-machine .pcjs-label-right, .pcx86-machine .pcjs-label { color: var(--muted); }

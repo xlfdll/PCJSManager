@@ -54,6 +54,7 @@ export function defaultSettings(def) {
         sound: true,
         autoStart: true,
         rememberFloppies: true,
+        debugger: false,
         autoType: "",
         ...settings,
         ...defaults
@@ -145,6 +146,7 @@ export function normalizeSettings(def, input = {}) {
     settings.sound = !!settings.sound;
     settings.autoStart = !!settings.autoStart;
     settings.rememberFloppies = settings.rememberFloppies !== false;
+    settings.debugger = !!settings.debugger;
     settings.autoType = typeof settings.autoType === "string" ? settings.autoType : "";
     return settings;
 }

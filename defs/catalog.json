@@ -9,7 +9,15 @@
     "diskettes": "/machines/pcx86/diskettes.json",
     "diskServer": "/disks/diskettes",
     "localDisks": "disks/index.json",
-    "@localDisks": "Inventory written by scripts/sync-disks.ps1; mirrored disks load from this server instead of pcjs.org. Without the file, nothing changes."
+    "@localDisks": "Inventory written by scripts/sync-disks.ps1; mirrored disks load from this server instead of pcjs.org. Without the file, nothing changes.",
+    "debugScript": "/machines/pcx86/releases/2.26/pcx86-uncompiled.js",
+    "@debugScript": "Uncompiled PCjs build with the debugger (DEBUG checks on, so slower); run.html loads it instead of the compiled script for machines with the Debugger setting.",
+    "debugPanels": {
+      "8086": "/machines/pcx86/panel/wide.xml",
+      "8088": "/machines/pcx86/panel/wide.xml",
+      "80286": "/machines/pcx86/panel/wide286.xml",
+      "80386": "/machines/pcx86/panel/wide386.xml"
+    }
   },
   "machines": [
     "machines/ibm-5150.json",

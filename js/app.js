@@ -595,6 +595,15 @@ function renderOptions(config) {
                     type: "checkbox", checked: settings.rememberFloppies,
                     onchange: event => updateSettings(s => { s.rememberFloppies = event.target.checked; })
                 }), " Remember floppies loaded while running (Load or Mount under the screen)"))),
+        h("div", { class: "field" }, h("span", { class: "label" }, "Debugger"),
+            h("div", { class: "control checks" },
+                h("label", { class: "check" }, h("input", {
+                    type: "checkbox", checked: settings.debugger,
+                    onchange: event => updateSettings(s => { s.debugger = event.target.checked; })
+                }), " PCjs debugger"),
+                h("p", { class: "hint" },
+                    "Adds PCjs's debugger console under the screen: a command line (type ? for help), live CPU registers and flags, ",
+                    "and Run/Step/Reset. It uses PCjs's uncompiled build (3.6 MB, with extra checks), so the machine loads and runs a bit slower."))),
         autoTypeField(settings)
     ];
 }

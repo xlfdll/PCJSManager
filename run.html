@@ -5,15 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>XDPCJS Machine</title>
   <!--
-    PCjs must be loaded by static <script> tags: it hooks the page "load" event to power up machines,
-    and a script added after that event would never see it. Keep these paths in sync with
-    defs/catalog.json ("runtime").
+    PCjs must be loaded while the page is still parsing: it hooks the page "load" event to power up
+    machines, and a script added after that event would never see it. The inline script below writes
+    the script tag during parsing: the uncompiled build (which contains the debugger) for machines with
+    the Debugger setting, the compiled build otherwise. Keep these paths in sync with defs/catalog.json
+    ("runtime": script, debugScript).
   -->
   <link rel="stylesheet" href="pcjs/machines/pcx86/xsl/components.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/run.css">
   <script src="pcjs/assets/js/xslt-polyfill.min.js"></script>
-  <script src="pcjs/machines/pcx86/releases/2.26/pcx86.js"></script>
+  <script>
+    (function () {
+      var debug = false;
+      try {
+        // Same encoding as js/share.js: #config=<base64url(UTF-8 JSON)>.
+        var match = /(?:^#?|&)config=([^&]+)/.exec(location.hash);
+        if (match) {
+          var binary = atob(match[1].replace(/-/g, "+").replace(/_/g, "/"));
+          var bytes = Uint8Array.from(binary, function (ch) { return ch.charCodeAt(0); });
+          var config = JSON.parse(new TextDecoder().decode(bytes));
+          debug = !!(config.settings && config.settings.debugger);
+        }
+      } catch (e) { /* run.js reports a bad configuration */ }
+      document.documentElement.classList.toggle("debugging", debug);
+      document.write('<script src="pcjs/machines/pcx86/releases/2.26/' +
+        (debug ? "pcx86-uncompiled.js" : "pcx86.js") + '"><\/script>');
+    })();
+  </script>
 </head>
 <body>
   <main id="stage">
