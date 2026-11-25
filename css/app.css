@@ -401,3 +401,27 @@ dialog.xwide { width: min(1040px, calc(100vw - 32px)); }
 .add-footer .dialog-buttons { margin-top: 0; }
 
 .pick .tags { display: inline-flex; gap: 4px; flex: none; }
+
+/* ---------- Settings dialog ---------- */
+
+.settings-section h3 { font-size: 14px; margin: 4px 0 8px; }
+.choice-list { display: flex; flex-direction: column; gap: 6px; }
+.choice {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--panel-2);
+  cursor: pointer;
+}
+.choice:hover { border-color: var(--accent); }
+.choice.selected { border-color: var(--accent); background: var(--accent-soft); }
+.choice input { margin-top: 3px; accent-color: var(--accent); }
+.choice-text { display: flex; flex-direction: column; gap: 2px; }
+.choice-label { font-weight: 600; }
+.choice-help { color: var(--muted); font-size: 12.5px; }
+.mirror-status {
+  margin-top: 12px; padding: 10px 12px;
+  border: 1px dashed var(--border); border-radius: var(--radius);
+  font-size: 13px; overflow-wrap: anywhere;
+}
+.mirror-status code { font-family: var(--mono); font-size: 12px; }

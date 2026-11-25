@@ -47,28 +47,43 @@ async function start() {
     }
 
     const catalog = await loadCatalog();
-    const options = { resolveLocal: localImageURL, ...await localDiskOptions(catalog.runtime) };
+    const offlineSkipped = [];
+    const options = { resolveLocal: localImageURL, ...await localDiskOptions(catalog.runtime, offlineSkipped) };
     const machine = await buildMachine(catalog, config, options);
-    if (machine.warnings.length) showNotice(machine.warnings.join("\n"));
+    const notes = [...machine.warnings];
+    if (offlineSkipped.length) {
+        notes.push(`Offline mode: not in the local disk mirror, so not loaded: ${offlineSkipped.join(", ")}.`);
+    }
+    if (notes.length) showNotice(notes.join("\n"));
 
     window.embedPCx86("machine", machine.xml, pcjsPath(catalog.runtime.xsl), JSON.stringify(machine.parms));
     post("started", { title: machine.title, warnings: machine.warnings });
 }
 
 /**
- * When the site has local disk mirrors (disks/index.json), load mirrored disks from this server: map
- * disk paths, and give PCjs a copy of its diskette library whose servers point at the mirror, so disks
- * picked inside the running machine load locally too.
+ * Applies the disk source preference (Settings) using the site's local disk mirror (disks/index.json):
+ * mirrored disks load from this server, and PCjs gets a copy of its diskette library whose servers point
+ * at the mirror, so disks picked inside the running machine load locally too. In offline mode, disks
+ * that are not mirrored are skipped (and listed in `skipped`) and left out of that library.
  */
-async function localDiskOptions(runtime) {
+async function localDiskOptions(runtime, skipped) {
     const local = await loadLocalDisks(runtime);
     if (!local) return {};
-    const options = { mapDiskPath: path => localDiskPath(path, local) };
+    const options = {
+        mapDiskPath: path => {
+            const mapped = localDiskPath(path, local);
+            if (local.offline && mapped === path) {
+                skipped.push(path.split("/").pop());
+                return null;
+            }
+            return mapped;
+        }
+    };
     // The FDC's default server ("/disks/diskettes") is used for library entries without their own.
     const server = `${runtime.diskServer || ""}/`;
     const localServer = localDiskPath(server, local);
     if (localServer !== server) options.diskServer = localServer.slice(0, -1);
-    if (local.collections.size) {
+    if (local.collections.size || local.offline) {
         try {
             const library = localizeLibrary(await fetchJSON(pcjsPath(runtime.diskettes)), local);
             options.diskettesURL = URL.createObjectURL(new Blob([JSON.stringify(library)], { type: "application/json" }));

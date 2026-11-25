@@ -11,7 +11,8 @@ import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImag
 import { buildMachine, familySupported } from "./machinexml.js";
 import { encodeConfig } from "./share.js";
 import { openFiles, saveFile } from "./files.js";
-import { loadLocalDisks, isLocalDisk } from "./localdisks.js";
+import { loadLocalDisks, loadMirror, isLocalDisk, isAllowedDisk } from "./localdisks.js";
+import { getPrefs, setPrefs, DISK_SOURCES } from "./prefs.js";
 
 const SELECTED_KEY = "xdpcjs.selected";
 const LIBRARY_LIMIT = 250;
@@ -809,15 +810,26 @@ async function openDiskDialog(target) {
     $("diskDialogTitle").textContent = hdd ? `Hard disk ${letter}:` : `Disk for drive ${letter}:`;
     $("diskDialogSub").textContent = label;
     $("libraryTab").textContent = hdd ? "PCjs disk images" : "PCjs library";
-    const mirror = state.localDisks ? " Disks marked “This server” load from this site’s local mirror." : "";
-    $("libraryNote").textContent = (hdd
-        ? "Prepared hard disk images are downloaded from harddisks.pcjs.org when the machine starts. Choosing one also sets the drive type it needs."
-        : "Library disks are downloaded from pcjs.org when the machine starts.") + mirror;
+    $("libraryNote").textContent = libraryNote(hdd);
     $("diskSearch").value = "";
     $("diskURL").value = "";
     $("diskDialog").showModal();
     setDialogTab(state.dialogTab);      // after showModal(), which moves focus to the first button
     await Promise.all([refreshLibrary(), refreshLocalImages()]);
+}
+
+/** Explains where the picker's disks come from under the current disk source setting. */
+function libraryNote(hdd) {
+    const local = state.localDisks;
+    const typeNote = hdd ? " Choosing a prepared image also sets the drive type it needs." : "";
+    if (local?.offline) {
+        return (local.missing
+            ? "Offline mode, but this site has no local disk mirror, so no library disks are available."
+            : "Offline mode: only disks in this site's local mirror are listed.") + typeNote;
+    }
+    const remote = hdd ? "Prepared hard disk images are downloaded from harddisks.pcjs.org" : "Library disks are downloaded from pcjs.org";
+    const mirror = local ? " unless marked “This server” (this site's local mirror)" : "";
+    return `${remote}${mirror} when the machine starts.${typeNote}`;
 }
 
 function setDialogTab(tab) {
@@ -866,7 +878,8 @@ async function refreshLibrary() {
 function renderHardDiskImages() {
     const { def } = driveInfo();
     const terms = $("diskSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
-    const images = (def.hdc.images || []).filter(image => terms.every(term => image.name.toLowerCase().includes(term)));
+    const images = (def.hdc.images || []).filter(image => isAllowedDisk(image.path, state.localDisks)
+        && terms.every(term => image.name.toLowerCase().includes(term)));
     const items = images.map(image => {
         const type = def.hdc.driveTypes.find(t => t.value === image.driveType);
         return h("li", {},
@@ -889,7 +902,7 @@ function renderLibrary() {
     if (!state.library) return;
     const { type } = driveInfo();
     const terms = $("diskSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = state.library.filter(disk => fitsDrive(disk, type)
+    const matches = state.library.filter(disk => fitsDrive(disk, type) && isAllowedDisk(disk.path, state.localDisks)
         && terms.every(term => disk.name.toLowerCase().includes(term) || disk.title.toLowerCase().includes(term)));
     const shown = matches.slice(0, LIBRARY_LIMIT);
     const items = shown.map(disk => h("li", {},
@@ -953,6 +966,61 @@ async function uploadImages(files) {
     return last;
 }
 
+/* ---------- Settings dialog ---------- */
+
+const DISK_SOURCE_HELP = {
+    auto: "Use this site's local disk mirror for the disks it has, and download the rest from pcjs.org.",
+    online: "Always download disks from pcjs.org, even if this site has a local mirror.",
+    offline: "Use only the disks in this site's local mirror. Other disks are hidden and nothing is downloaded from pcjs.org."
+};
+
+async function openSettingsDialog() {
+    renderSettings();
+    $("settingsDialog").showModal();
+    renderMirrorStatus(await loadMirror(state.catalog.runtime));
+}
+
+function renderSettings() {
+    const current = getPrefs().diskSource;
+    $("diskSourceChoices").replaceChildren(...Object.entries(DISK_SOURCES).map(([value, label]) =>
+        h("label", { class: "choice" + (value === current ? " selected" : "") },
+            h("input", {
+                type: "radio",
+                name: "diskSource",
+                value,
+                checked: value === current,
+                onchange: () => changeDiskSource(value)
+            }),
+            h("span", { class: "choice-text" },
+                h("span", { class: "choice-label" }, label + (value === "auto" ? " (default)" : "")),
+                h("span", { class: "choice-help" }, DISK_SOURCE_HELP[value])))));
+}
+
+function renderMirrorStatus(mirror) {
+    if (!mirror) {
+        $("mirrorStatus").replaceChildren(
+            h("strong", {}, "No local disk mirror. "),
+            "Run ", h("code", {}, "sync-disks.ps1"), " in this site's ", h("code", {}, "disks"), " folder to create one; ",
+            "until then, Automatic behaves like Online.");
+        return;
+    }
+    const synced = mirror.generated ? new Date(mirror.generated).toLocaleString() : "unknown time";
+    const collections = [...mirror.collections];
+    $("mirrorStatus").replaceChildren(
+        h("strong", {}, "Local disk mirror: "),
+        `${collections.length ? collections.join(", ") : "no collections"}; `,
+        `${mirror.harddisks.size} hard disk image${mirror.harddisks.size === 1 ? "" : "s"}. `,
+        h("span", { class: "muted" }, `Synced ${synced}${mirror.source ? ` from ${mirror.source}` : ""}.`));
+}
+
+async function changeDiskSource(value) {
+    setPrefs({ diskSource: value });
+    state.localDisks = await loadLocalDisks(state.catalog.runtime);
+    renderSettings();
+    const running = state.running ? " Restart the running machine to apply it." : "";
+    toast(`Disk images: ${DISK_SOURCES[value]}.${running}`);
+}
+
 /* ---------- Startup ---------- */
 
 function wireStaticUI() {
@@ -986,6 +1054,7 @@ function wireStaticUI() {
         if (file) importFile(file);
     });
     $("btnExportAll").addEventListener("click", exportAll);
+    $("btnSettings").addEventListener("click", openSettingsDialog);
 
     $("btnStop").addEventListener("click", stopMachine);
     $("btnRestart").addEventListener("click", () => {

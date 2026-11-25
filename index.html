@@ -17,6 +17,7 @@
     <div class="appbar-actions">
       <button type="button" class="btn" id="btnImport">Import…</button>
       <button type="button" class="btn" id="btnExportAll">Export all</button>
+      <button type="button" class="btn" id="btnSettings" aria-haspopup="dialog">⚙ Settings</button>
     </div>
   </header>
 
@@ -48,6 +49,21 @@
       </section>
     </main>
   </div>
+
+  <dialog id="settingsDialog" class="wide" aria-labelledby="settingsTitle">
+    <div class="dialog-head">
+      <div>
+        <h2 id="settingsTitle">Settings</h2>
+        <p class="hint">Saved in this browser. Changes apply to machines started afterwards.</p>
+      </div>
+      <form method="dialog"><button class="btn" aria-label="Close">✕</button></form>
+    </div>
+    <section class="settings-section" aria-labelledby="diskSourceTitle">
+      <h3 id="diskSourceTitle">Disk images</h3>
+      <div class="choice-list" id="diskSourceChoices" role="radiogroup" aria-labelledby="diskSourceTitle"></div>
+      <div class="mirror-status" id="mirrorStatus" aria-live="polite"></div>
+    </section>
+  </dialog>
 
   <dialog id="addDialog" class="xwide" aria-labelledby="addDialogTitle">
     <div class="dialog-head">

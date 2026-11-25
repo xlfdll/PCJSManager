@@ -68,7 +68,8 @@ js/
   disks.js          PCjs diskette library + local images (IndexedDB)
   share.js          configuration <-> URL hash
   files.js          open/save dialogs with named file type filters
-  localdisks.js     local disk mirrors (disks/index.json) -> path mapping
+  localdisks.js     local disk mirrors (disks/index.json) -> path mapping, online/offline modes
+  prefs.js          app-wide preferences (Settings popup), kept in localStorage
   run.js            run.html logic
 css/theme.css       color tokens shared by both pages (light/dark)
 defs/
@@ -119,8 +120,10 @@ listed in `defs/machines` into `<site>disksharddisks`. `deploy.ps1` copies the s
 
 Each run also writes `<site>\disks\index.json`, the inventory XDPCJS reads: mirrored collections and
 hard disk images then load from this server (the disk picker marks them *This server*, and the disk
-list inside a running machine uses them too); everything else still loads from pcjs.org. Delete
-`index.json` to switch back. A collection listed there is assumed complete.
+list inside a running machine uses them too); everything else still loads from pcjs.org. *⚙ Settings* chooses how the mirror is used: **Automatic**
+(default; mirror first, then pcjs.org), **Online** (always pcjs.org) or **Offline** (mirror only; other
+disks are hidden and never downloaded). It also shows the mirror's status. A collection listed in
+`index.json` is assumed complete.
 
 Clones are shallow and reset to the latest source commit on each run. IIS (`web.config`) never serves
 `.git` folders, `.ps1` files or the script's saved settings.

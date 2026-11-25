@@ -51,6 +51,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Windows PowerShell's Set-Content -Encoding UTF8 adds a byte-order mark, which some JSON readers reject.
+function Write-Utf8File([string]$Path, [string]$Text) {
+    [IO.File]::WriteAllText($Path, $Text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 if (-not $Destination) {
     if ((Split-Path -Leaf $PSScriptRoot) -ne 'disks') {
         throw "Give -Destination (the site's disks folder), or copy this script into that folder and run it there."
@@ -75,7 +80,7 @@ if (Test-Path -LiteralPath $configPath) {
 if ($SourceUrl) { $config.SourceUrl = $SourceUrl.TrimEnd('/') }
 if ($Owner) { $config.Owner = $Owner }
 if ($HardDiskUrl) { $config.HardDiskUrl = $HardDiskUrl.TrimEnd('/') }
-$config | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
+Write-Utf8File $configPath ($config | ConvertTo-Json)
 
 $failures = New-Object System.Collections.Generic.List[string]
 
@@ -189,7 +194,7 @@ if (Test-Path -LiteralPath $hardDiskRoot) {
     source      = "$($config.SourceUrl)/$($config.Owner)"
     collections = $collections
     harddisks   = $hardDisks
-} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Destination 'index.json') -Encoding UTF8
+} | ConvertTo-Json | ForEach-Object { Write-Utf8File (Join-Path $Destination 'index.json') $_ }
 Write-Host ""
 Write-Host "index.json: $($collections.Count) collection(s), $($hardDisks.Count) hard disk image(s)."
 
