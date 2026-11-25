@@ -5,12 +5,12 @@
 # Uses rsync --delete, so files in the target that are not part of the site are DELETED.
 # Repository-only files (.git, scripts, pcjs-patches, README.md, .gitignore, .gitattributes) are not deployed.
 # The target's disks/ folder (local disk image mirrors) is left untouched.
-# Runs sync-pcjs.sh first if pcjs/ does not exist yet (or when --sync is given); that needs
-# PCJS_REPO to point at a PCjs clone.
+# Runs sync-pcjs.sh first if pcjs/ does not exist yet (or when --sync is given); it downloads PCjs from
+# GitHub, or copies from a local clone when PCJS_REPO is set.
 #
 # Usage:
 #   scripts/deploy.sh /var/www/pcjs
-#   PCJS_REPO=~/src/pcjs scripts/deploy.sh --sync /var/www/pcjs
+#   scripts/deploy.sh --sync /var/www/pcjs
 #   DEPLOY_TARGET=/var/www/pcjs scripts/deploy.sh
 #
 set -euo pipefail

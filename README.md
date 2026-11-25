@@ -4,8 +4,8 @@ A machine manager for the [PCjs](https://www.pcjs.org) PC emulator, in the spiri
 adjust its hardware, choose disk images, save your configurations, and start them in the browser.
 
 It is a static site (plain HTML, CSS and ES modules; no build step, no dependencies). The PCjs emulator
-files are **not** part of this repository: they are copied from a PCjs clone into the gitignored `pcjs/`
-folder by a sync script.
+files are **not** part of this repository: a sync script downloads just the ones it needs from PCjs's
+official GitHub repository (or copies them from a local PCjs clone) into the gitignored `pcjs/` folder.
 
 ## Features
 
@@ -94,7 +94,7 @@ defs/
   catalog.json      PCjs runtime paths, machine definition list, built-in presets
   machines/*.json   machine definitions
 scripts/
-  sync-pcjs.ps1 / sync-pcjs.sh   copy the needed PCjs files into pcjs/
+  sync-pcjs.ps1 / sync-pcjs.sh   fetch the needed PCjs files into pcjs/ (GitHub or a local clone)
   deploy.ps1 / deploy.sh         mirror the site into the web server folder
 web.config          IIS settings (.json5 MIME type, default document, revalidation)
 pcjs-patches/       fixed copies of PCjs files, overlaid onto pcjs/ by the sync scripts
@@ -106,16 +106,21 @@ pcjs/               (gitignored) synced PCjs files
 Windows (PowerShell):
 
 ```powershell
-.\scripts\sync-pcjs.ps1 -PcjsRepo Z:\Repositories\pcjs
+.\scripts\sync-pcjs.ps1                      # latest PCjs from https://github.com/jeffpar/pcjs
 .\scripts\deploy.ps1 -Target Z:\Sites\Web\pcjs
 ```
 
-Linux (bash 4+, rsync):
+Linux (bash 4+, curl, rsync):
 
 ```bash
-scripts/sync-pcjs.sh ~/src/pcjs
+scripts/sync-pcjs.sh
 scripts/deploy.sh /var/www/pcjs
 ```
+
+The sync scripts download only the files the machine definitions reference (about 45 files, 9 MB), all
+at one commit of the chosen branch or tag (`-Ref` / `--ref`, default `master`), into a staging folder
+that replaces `pcjs/` only when everything succeeded; `pcjs/SYNCED-FROM.txt` records the commit. To use
+a local clone instead: `-PcjsRepo D:\src\pcjs` / `--local ~/src/pcjs` (or `PCJS_REPO`).
 
 The deploy scripts **mirror** the target folder: anything there that is not part of the site is deleted,
 except the `disks` folder (see below).
