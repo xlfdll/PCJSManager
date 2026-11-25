@@ -4,6 +4,7 @@
 #
 # Uses rsync --delete, so files in the target that are not part of the site are DELETED.
 # Repository-only files (.git, scripts, pcjs-patches, README.md, .gitignore, .gitattributes) are not deployed.
+# The target's disks/ folder (local disk image mirrors) is left untouched.
 # Runs sync-pcjs.sh first if pcjs/ does not exist yet (or when --sync is given); that needs
 # PCJS_REPO to point at a PCjs clone.
 #
@@ -41,7 +42,7 @@ fi
 
 mkdir -p -- "$target"
 rsync -a --delete \
-    --exclude=/.git --exclude=/scripts --exclude=/pcjs-patches \
+    --exclude=/.git --exclude=/scripts --exclude=/pcjs-patches --exclude=/disks \
     --exclude=/README.md --exclude=/.gitignore --exclude=/.gitattributes \
     "$root/" "$target/"
 

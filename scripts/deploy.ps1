@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Uses robocopy /MIR, so files in the target that are not part of the site are DELETED.
-    Repository-only files (.git, scripts, README.md, .gitignore) are not deployed.
+    Repository-only files (.git, scripts, README.md, .gitignore) are not deployed, and the target's disks\n    folder (local disk image mirrors) is left untouched.
     Runs sync-pcjs.ps1 first if pcjs\ does not exist yet (or when -Sync is given).
 
 .EXAMPLE
@@ -30,7 +30,8 @@ if ($Sync -or -not (Test-Path -LiteralPath (Join-Path $root 'pcjs'))) {
 $excludeDirs = @((Join-Path $root '.git'), (Join-Path $root 'scripts'), (Join-Path $root 'pcjs-patches'))
 $excludeFiles = @('README.md', '.gitignore', '.gitattributes')
 
-& robocopy $root $Target /MIR /XD $excludeDirs /XF $excludeFiles /R:2 /W:2 /NFL /NDL /NP /NJH
+# disks: local disk image mirrors live only in the target folder (never deleted by /MIR).
+& robocopy $root $Target /MIR /XD $excludeDirs disks /XF $excludeFiles /R:2 /W:2 /NFL /NDL /NP /NJH
 if ($LASTEXITCODE -ge 8) {
     throw "robocopy failed with exit code $LASTEXITCODE."
 }
