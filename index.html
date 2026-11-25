@@ -32,24 +32,14 @@
     </aside>
 
     <main class="content">
+      <!-- Header, tabs and settings of the selected machine (rebuilt on every change). -->
       <section id="detailView" class="detail" aria-live="polite">
         <p class="muted">Loading…</p>
       </section>
 
-      <section id="runView" class="run" hidden>
-        <div class="run-bar">
-          <span class="run-dot" aria-hidden="true"></span>
-          <span id="runTitle" class="run-title"></span>
-          <span id="runHint" class="run-hint" aria-live="polite"></span>
-          <div class="actions">
-            <button type="button" class="btn primary" id="btnKeep" hidden title="Save this default machine as your own, editable copy (it keeps running)">＋ Save to My machines</button>
-            <button type="button" class="btn" id="btnPopOut" title="Move the machine to its own browser tab">⧉ New tab</button>
-            <div class="btn-group" role="group" aria-label="Power">
-              <button type="button" class="btn" id="btnRestart" title="Power-cycle the machine with the same configuration">↻ Restart</button>
-              <button type="button" class="btn danger" id="btnStop" title="Turn the machine off and return to its settings">■ Stop</button>
-            </div>
-          </div>
-        </div>
+      <!-- The running machine's Screen tab. Kept outside detailView so re-rendering never reloads it;
+           it is shown below the tabs while the running machine's Screen tab is selected. -->
+      <section id="runView" class="run" hidden aria-label="Machine screen">
         <iframe id="runFrame" title="Emulated machine" src="about:blank" allow="fullscreen; pointer-lock"></iframe>
       </section>
     </main>

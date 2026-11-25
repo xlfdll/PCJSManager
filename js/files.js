@@ -8,9 +8,17 @@
  */
 
 export const FILE_TYPES = {
+    package: {
+        description: "XDPCJS Machine Packages",
+        accept: { "application/zip": [".xdpcjs"] }
+    },
     config: {
         description: "XDPCJS Machine Configurations",
         accept: { "application/json": [".json"] }
+    },
+    screenshot: {
+        description: "PNG Images",
+        accept: { "image/png": [".png"] }
     },
     machineXML: {
         description: "PCjs Machine Definition Files",
@@ -25,8 +33,12 @@ export const FILE_TYPES = {
 /** True when the browser can show pickers with named file type filters. */
 export const namedFiltersSupported = typeof window.showOpenFilePicker === "function" && typeof window.showSaveFilePicker === "function";
 
+function typeList(type) {
+    return (Array.isArray(type) ? type : [type]).map(key => FILE_TYPES[key]);
+}
+
 function extensions(type) {
-    return Object.values(FILE_TYPES[type].accept).flat();
+    return typeList(type).flatMap(t => Object.values(t.accept).flat());
 }
 
 /** Fallback: a temporary <input type="file">; resolves with [] when the dialog is canceled. */
@@ -49,13 +61,14 @@ function pickWithInput(type, multiple) {
 }
 
 /**
- * Shows an open dialog for one of FILE_TYPES.
+ * Shows an open dialog for one or more of FILE_TYPES (an array offers several filters).
  * @returns {Promise<File[]>} the chosen files ([] if canceled)
  */
 export async function openFiles(type, { multiple = false } = {}) {
     if (namedFiltersSupported) {
         try {
-            const handles = await window.showOpenFilePicker({ id: `xdpcjs-${type}`, types: [FILE_TYPES[type]], multiple });
+            const id = `xdpcjs-${Array.isArray(type) ? type.join("-") : type}`;
+            const handles = await window.showOpenFilePicker({ id, types: typeList(type), multiple });
             return Promise.all(handles.map(handle => handle.getFile()));
         } catch (error) {
             if (error.name === "AbortError") return [];

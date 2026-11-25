@@ -24,14 +24,26 @@ folder by a sync script.
   - your own images uploaded into the browser (IndexedDB; never sent to the server; up to 256 MB, so
     hard disk images saved from a machine can be uploaded again),
   - any URL (raw `.img` or PCjs `.json` image; other servers must allow CORS).
-- **Import / export**: download one configuration or all of them as JSON, and import them again
-  (imports never overwrite existing machines).
+- **Machine packages** (`.xdpcjs`, *More ▾ → Export machine package*): one file holding a complete
+  custom machine to move to another browser or PC: its configuration plus every hard disk image,
+  embedded whatever its source (this browser, the local mirror, pcjs.org or a URL). Floppies are not
+  included (library and URL floppies stay references). *Import…* takes packages and configuration
+  files; a package's hard disks are stored in the importing browser. The format is a plain ZIP:
+  `machine.json` (`{format: "xdpcjs-machine", version: 1, machine: {name, machine, settings}}`, with
+  hard disk media `{type: "package", file}`) and `disks/C.img` / `disks/D.img`.
+- **Import / export of configurations**: download one configuration or all of them as JSON, and import
+  them again (imports never overwrite existing machines).
 - **Download PCjs machine XML** for a configuration.
-- **File dialogs** show named filters ("XDPCJS Machine Configurations (*.json)", "Disk Images (...)")
-  in Chrome and Edge when the site is served over HTTPS or from localhost; elsewhere they fall back to
-  a plain file input and a regular download.
-- Machines run in an embedded view (*Stop*, *Restart*, *New tab*) or in their own tab via
-  `run.html#config=...`.
+- **File dialogs** show named filters ("XDPCJS Machine Packages (*.xdpcjs)", "Disk Images (...)") in
+  Chrome and Edge when the site is served over HTTPS or from localhost; elsewhere they fall back to a
+  plain file input and a regular download.
+- **Running**: each machine has a *Screen* tab beside its settings tabs. While it runs, the settings
+  stay viewable but locked, and the header offers *Screenshot* (PNG of the display), *New tab*,
+  *Restart* and *Stop*. One machine runs at a time per page; *New tab* (or `run.html#config=...`) runs
+  more in parallel. A default being tried appears in the list until it is stopped or saved.
+- **Keeping hard disk changes**: the machine's own *Save C:* / *Save D:* button stores the disk in this
+  browser and attaches it to the machine (replacing its previous save), so the next start continues
+  from it; the notice also offers the image as a download.
 
 - **Phones**: the layout adapts to small screens (tested at iPhone size); PCjs switches its on-screen
   keyboard to a phone layout by itself on phones.
@@ -68,6 +80,8 @@ js/
   disks.js          PCjs diskette library + local images (IndexedDB)
   share.js          configuration <-> URL hash
   files.js          open/save dialogs with named file type filters
+  package.js        .xdpcjs machine packages (build / import)
+  zip.js            minimal ZIP reader/writer (CompressionStream; no dependencies)
   localdisks.js     local disk mirrors (disks/index.json) -> path mapping, online/offline modes
   prefs.js          app-wide preferences (Settings popup), kept in localStorage
   run.js            run.html logic

@@ -7,7 +7,8 @@ import {
     DRIVE_LETTERS, HARD_DRIVE_LETTERS, configStore, createConfig, presetConfigs, normalizeSettings, defaultSettings,
     summarize, exportPayload, parseImport, safeFileName
 } from "./settings.js";
-import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
+import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage, getLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
+import { buildPackage, importPackage, isPackageFile, PACKAGE_EXTENSION } from "./package.js";
 import { buildMachine, familySupported } from "./machinexml.js";
 import { encodeConfig } from "./share.js";
 import { openFiles, saveFile } from "./files.js";
@@ -36,7 +37,9 @@ const state = {
     library: null,
     dialogDrive: null,
     dialogTab: "library",
-    running: null
+    running: null,          // { id, url, config } of the machine in the Screen tab
+    trying: null,           // a default machine being tried (shown in the list until stopped or saved)
+    prevSelectedId: null    // selection to return to when a tried machine stops
 };
 
 const $ = id => document.getElementById(id);
@@ -85,7 +88,12 @@ function savedConfigs() {
 }
 
 function currentConfig() {
+    if (state.trying && state.trying.id === state.selectedId) return state.trying;
     return configStore.get(state.selectedId) || null;
+}
+
+function isRunning(config) {
+    return !!config && state.running?.id === config.id;
 }
 
 function machineDef(config) {
@@ -95,7 +103,14 @@ function machineDef(config) {
 function select(id) {
     const changed = id !== state.selectedId;
     state.selectedId = id;
-    try { localStorage.setItem(SELECTED_KEY, id); } catch { /* storage unavailable */ }
+    if (changed) {
+        // The running machine opens on its Screen; other machines open on their settings.
+        if (state.running?.id === id) state.tab = "screen";
+        else if (state.tab === "screen") state.tab = "machine";
+    }
+    if (configStore.get(id)) {
+        try { localStorage.setItem(SELECTED_KEY, id); } catch { /* storage unavailable */ }
+    }
     render();
     // On phones the settings are below the machine list; bring them into view.
     if (changed && id && narrowScreen.matches) $("detailView").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -103,7 +118,8 @@ function select(id) {
 
 function updateSettings(mutate) {
     const config = currentConfig();
-    if (!config) return;
+    // Settings are locked while the machine runs, and defaults being tried are never edited.
+    if (!config || config.preset || isRunning(config)) return;
     const def = machineDef(config);
     const settings = JSON.parse(JSON.stringify(config.settings));
     mutate(settings, def);
@@ -145,20 +161,27 @@ function renderList() {
     const configs = savedConfigs();
     const item = config => {
         const def = machineDef(config);
+        const running = isRunning(config);
         return h("li", {},
             h("button", {
                 type: "button",
-                class: "machine-item" + (config.id === state.selectedId ? " selected" : ""),
+                class: "machine-item" + (config.id === state.selectedId ? " selected" : "") + (config.preset ? " trying" : ""),
                 "aria-current": config.id === state.selectedId ? "true" : undefined,
                 onclick: () => select(config.id)
             },
             h("span", { class: "machine-icon", "aria-hidden": "true" }, "🖥"),
             h("span", { class: "machine-text" },
-                h("span", { class: "machine-name" }, config.name),
+                h("span", { class: "machine-name" },
+                    config.name,
+                    running && h("span", { class: "run-badge", title: "Running" }, "● Running"),
+                    config.preset && h("span", { class: "tag" }, "trying, not saved")),
                 h("span", { class: "machine-sub" }, def ? summarize(def, config.settings) : `Unknown machine "${config.machine}"`))));
     };
-    list.replaceChildren(...(configs.length
-        ? configs.map(item)
+    const items = [];
+    if (state.trying) items.push(item(state.trying));
+    items.push(...configs.map(item));
+    list.replaceChildren(...(items.length
+        ? items
         : [h("li", { class: "list-empty" }, "No machines yet. Use + Add to pick one.")]));
 }
 
@@ -167,6 +190,12 @@ function renderList() {
 function renderDetail() {
     const config = currentConfig();
     const detail = $("detailView");
+    const running = isRunning(config);
+    const showScreen = running && state.tab === "screen";
+    // The machine's frame lives outside detailView (so it is never reloaded) and is shown below the tabs.
+    $("runView").hidden = !showScreen;
+    document.body.classList.toggle("running", showScreen);
+    detail.classList.toggle("wide", !!config && state.tab === "screen");
     if (!config) {
         const hasSaved = configStore.list().length > 0;
         detail.replaceChildren(h("div", { class: "empty-state" },
@@ -178,12 +207,38 @@ function renderDetail() {
         return;
     }
     const def = machineDef(config);
+    const locked = running || !!config.preset;
+
+    const menu = h("details", { class: "menu" },
+        h("summary", { class: "btn" }, "More ▾"),
+        h("div", { class: "menu-items" },
+            h("button", { type: "button", disabled: !def || config.preset, onclick: () => exportPackage(config) }, "Export machine package (.xdpcjs)…"),
+            h("button", { type: "button", onclick: () => downloadConfig(config) }, "Download configuration (.json)"),
+            h("button", { type: "button", disabled: !def, onclick: () => downloadXML(config) }, "Download PCjs machine XML"),
+            !running && h("button", { type: "button", disabled: !def, onclick: () => openInNewTab(config) }, "Start in new tab"),
+            !locked && h("button", { type: "button", disabled: !def, onclick: () => resetToDefaults(config) }, "Reset to defaults"),
+            !locked && h("button", { type: "button", class: "danger", onclick: () => deleteConfig(config) }, "Delete")));
+
+    const actions = running
+        ? h("div", { class: "actions" },
+            config.preset && h("button", { type: "button", class: "btn primary", title: "Save this default machine as your own, editable copy (it keeps running)", onclick: keepTriedMachine }, "＋ Save to My machines"),
+            h("button", { type: "button", class: "btn", title: "Save the machine's display as a PNG image", onclick: screenshotMachine }, "📷 Screenshot"),
+            h("button", { type: "button", class: "btn", title: "Move the machine to its own browser tab", onclick: popOutMachine }, "⧉ New tab"),
+            h("div", { class: "btn-group", role: "group", "aria-label": "Power" },
+                h("button", { type: "button", class: "btn", title: "Power-cycle the machine with the same configuration", onclick: restartMachine }, "↻ Restart"),
+                h("button", { type: "button", class: "btn danger", title: "Turn the machine off", onclick: stopMachine }, "■ Stop")),
+            menu)
+        : h("div", { class: "actions" },
+            h("button", { type: "button", class: "btn primary", disabled: !def, onclick: () => startMachine(config) }, "▶ Start"),
+            !config.preset && h("button", { type: "button", class: "btn", disabled: !def, onclick: () => addCopy(config, `${config.name} (copy)`) }, "Duplicate"),
+            menu);
 
     const header = h("div", { class: "detail-head" },
         h("div", { class: "title-block" },
             h("input", {
                 class: "config-title-input",
                 value: config.name,
+                disabled: locked,
                 "aria-label": "Machine name",
                 onchange: event => {
                     const name = event.target.value.trim();
@@ -191,17 +246,7 @@ function renderDetail() {
                 }
             }),
             h("p", { class: "config-sub" }, def ? `${def.name} · ${summarize(def, config.settings)}` : `Unknown machine type "${config.machine}"`)),
-        h("div", { class: "actions" },
-            h("button", { type: "button", class: "btn primary", disabled: !def, onclick: () => startMachine(config) }, "▶ Start"),
-            h("button", { type: "button", class: "btn", disabled: !def, onclick: () => addCopy(config, `${config.name} (copy)`) }, "Duplicate"),
-            h("details", { class: "menu" },
-                h("summary", { class: "btn" }, "More ▾"),
-                h("div", { class: "menu-items" },
-                    h("button", { type: "button", onclick: () => downloadConfig(config) }, "Download configuration (.json)"),
-                    h("button", { type: "button", disabled: !def, onclick: () => downloadXML(config) }, "Download PCjs machine XML"),
-                    h("button", { type: "button", disabled: !def, onclick: () => openInNewTab(config) }, "Start in new tab"),
-                    h("button", { type: "button", disabled: !def, onclick: () => resetToDefaults(config) }, "Reset to defaults"),
-                    h("button", { type: "button", class: "danger", onclick: () => deleteConfig(config) }, "Delete")))));
+        actions);
 
     const parts = [header];
     if (!def) {
@@ -213,20 +258,43 @@ function renderDetail() {
         parts.push(h("div", { class: "banner error" }, `Machine family "${def.family}" has no generator in js/machinexml.js.`));
     }
 
+    const allTabs = [{ id: "screen", label: running ? "● Screen" : "Screen" }, ...TABS];
     const tabs = h("div", { class: "tabs", role: "tablist" },
-        TABS.map(tab => h("button", {
+        allTabs.map(tab => h("button", {
             type: "button",
             role: "tab",
             id: `tab-${tab.id}`,
-            class: "tab" + (state.tab === tab.id ? " active" : ""),
+            class: "tab" + (state.tab === tab.id ? " active" : "") + (tab.id === "screen" ? " screen-tab" : "") + (tab.id === "screen" && running ? " live" : ""),
             "aria-selected": state.tab === tab.id ? "true" : "false",
-            "aria-controls": "tabpanel",
+            "aria-controls": tab.id === "screen" && running ? "runView" : "tabpanel",
             onclick: () => { state.tab = tab.id; renderDetail(); }
-        }, tab.label)));
-    const panel = h("div", { class: "tabpanel", id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}` });
-    panel.append(...renderTab(state.tab, config, def));
-    parts.push(tabs, panel);
+        }, tab.label)),
+        showScreen && h("span", { id: "runHint", class: "run-hint", "aria-live": "polite" }));
+    parts.push(tabs);
+
+    if (state.tab === "screen") {
+        if (!running) {
+            parts.push(h("div", { class: "tabpanel screen-off", id: "tabpanel", role: "tabpanel", "aria-labelledby": "tab-screen" },
+                h("p", {}, state.running
+                    ? `This machine is off. "${state.running.config.name}" is running; starting this one stops it.`
+                    : "This machine is off."),
+                h("button", { type: "button", class: "btn primary", disabled: !def, onclick: () => startMachine(config) }, "▶ Start")));
+        }
+    } else {
+        // While the machine runs (or for a default being tried) its settings are shown but locked.
+        const panel = h(locked ? "fieldset" : "div", {
+            class: "tabpanel", id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}`, disabled: locked
+        });
+        if (locked) {
+            panel.append(h("p", { class: "lock-note" }, config.preset
+                ? "🔒 This is a default machine you are trying. Use “Save to My machines” to keep an editable copy."
+                : "🔒 Settings are locked while the machine is running. Stop it to change them."));
+        }
+        panel.append(...renderTab(state.tab, config, def));
+        parts.push(panel);
+    }
     detail.replaceChildren(...parts);
+    updateRunHint();
 }
 
 function field(label, control, hint) {
@@ -393,8 +461,8 @@ function renderStorage(config, def) {
             h("thead", {}, h("tr", {}, h("th", {}, "Drive"), h("th", {}, "Type"), h("th", {}, "Disk image"), h("th", {}, h("span", { class: "sr-only" }, "Actions")))),
             h("tbody", {}, rows)));
         nodes.push(h("p", { class: "hint" },
-            "Changes made inside the machine are not kept after it stops. Use Save under the screen to download a hard disk image, ",
-            "then upload it under Local images to keep working with it. A disk image must match the drive type's size."));
+            "Changes made inside a running machine are kept only when you press its Save C: (or D:) button: that stores the disk in this browser ",
+            "and attaches it here, so the machine continues from it next time. A disk image must match the drive type's size."));
     }
     return nodes;
 }
@@ -535,6 +603,43 @@ function jsonBlob(data) {
     return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
 }
 
+/** Exports a saved machine, including all its hard disks, as a .xdpcjs package. */
+async function exportPackage(config) {
+    if (isRunning(config)) {
+        toast("The package uses the machine's saved disks. To include changes made in the running machine, use its Save C: (or D:) button first.");
+    }
+    try {
+        let last = null;
+        const { blob, notes } = await buildPackage(config, state.catalog.runtime, message => {
+            if (message !== last) { last = message; toast(message); }
+        });
+        const saved = await saveFile("package", `${safeFileName(config.name)}${PACKAGE_EXTENSION}`, blob);
+        if (saved) toast(`Exported "${config.name}" (${formatSize(blob.size)}).${notes.length ? " " + notes.join(" ") : ""}`);
+    } catch (error) {
+        toast(`Export failed: ${error.message}`, "error");
+    }
+}
+
+async function importMachinePackage(file) {
+    try {
+        const config = await importPackage(file, state.catalog, message => toast(message));
+        config.name = uniqueName(config.name);
+        configStore.put(config);
+        state.localImages = await listLocalImages();
+        state.tab = "machine";
+        select(config.id);
+        toast(`Imported "${config.name}" with its hard disks.`);
+    } catch (error) {
+        toast(`Import failed: ${error.message}`, "error");
+    }
+}
+
+/** Import… accepts machine packages (.xdpcjs) and configuration files (.json). */
+async function importAny(file) {
+    if (await isPackageFile(file)) await importMachinePackage(file);
+    else await importFile(file);
+}
+
 async function importFile(file) {
     try {
         const { imported, skipped } = parseImport(await file.text(), state.catalog);
@@ -569,15 +674,55 @@ function openInNewTab(config) {
     window.open(runURL(config), "_blank");
 }
 
+/** Starts a machine in its Screen tab (one machine at a time; another running machine is stopped first). */
 function startMachine(config) {
-    state.running = { id: config.id, name: config.name, url: runURL(config), config };
-    $("runTitle").textContent = config.preset ? `${config.name} (trying, not saved)` : config.name;
-    $("btnKeep").hidden = !config.preset;
+    if (state.running && state.running.id !== config.id) {
+        if (!confirm(`"${state.running.config.name}" is running. Stop it and start "${config.name}"?`)) return;
+        stopMachine();
+    }
+    if (config.preset) {
+        // A default being tried shows in the list until it is stopped or saved.
+        if (configStore.get(state.selectedId)) state.prevSelectedId = state.selectedId;
+        state.trying = config;
+    }
+    state.running = { id: config.id, url: runURL(config), config };
     $("runFrame").src = state.running.url;
-    $("detailView").hidden = true;
-    $("runView").hidden = false;
-    document.body.classList.add("running");
+    state.tab = "screen";
+    select(config.id);
     $("runFrame").focus();
+}
+
+function restartMachine() {
+    if (!state.running) return;
+    // Use the saved configuration as it is now: Save C:/D: may have attached a new hard disk image.
+    const current = configStore.get(state.running.id) || state.running.config;
+    state.running = { ...state.running, config: current, url: runURL(current) };
+    $("runFrame").src = `${state.running.url}&r=${Date.now()}`;
+}
+
+function popOutMachine() {
+    if (!state.running) return;
+    const current = configStore.get(state.running.id) || state.running.config;
+    window.open(runURL(current), "_blank");
+    stopMachine();
+}
+
+/** Saves the running machine's display as a PNG (the emulated screen only, at its native canvas size). */
+async function screenshotMachine() {
+    const doc = $("runFrame").contentDocument;
+    const canvas = doc?.querySelector("canvas.pcjs-canvas") || doc?.querySelector("canvas");
+    if (!canvas) {
+        toast("The machine's display isn't ready yet.", "error");
+        return;
+    }
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!blob) {
+        toast("Couldn't capture the display.", "error");
+        return;
+    }
+    const stamp = new Date().toISOString().slice(0, 19).replace("T", " ").replace(/:/g, "");
+    const name = `${safeFileName(state.running.config.name)} ${stamp}.png`;
+    if (await saveFile("screenshot", name, blob)) toast(`Saved screenshot ${name} (${canvas.width}×${canvas.height}).`);
 }
 
 /**
@@ -589,6 +734,7 @@ const RUN_HINT_LOCKED = "Mouse captured — press Esc to release";
 
 function updateRunHint() {
     const hint = $("runHint");
+    if (!hint) return;
     let locked = false;
     try { locked = !!$("runFrame").contentDocument?.pointerLockElement; } catch { /* not loaded yet */ }
     hint.textContent = locked ? RUN_HINT_LOCKED : RUN_HINT;
@@ -603,22 +749,31 @@ function watchRunFrame() {
 
 /** Saves the default machine being tried as an editable copy; the running machine keeps going. */
 function keepTriedMachine() {
-    const tried = state.running?.config;
-    if (!tried?.preset) return;
-    state.tab = "machine";
-    const copy = addCopy(tried, tried.name);
-    state.running = { ...state.running, id: copy.id, name: copy.name, config: copy };
-    $("runTitle").textContent = copy.name;
-    $("btnKeep").hidden = true;
+    const tried = state.trying;
+    if (!tried || state.running?.id !== tried.id) return;
+    const copy = createConfig(machineDef(tried), uniqueName(tried.name), tried.settings);
+    configStore.put(copy);
+    state.trying = null;
+    state.running = { ...state.running, id: copy.id, config: copy };
+    state.tab = "screen";
+    select(copy.id);
+    toast(`Added "${copy.name}" to My machines. Its settings unlock when you stop it.`);
 }
 
 function stopMachine() {
     if (!state.running) return;
+    const wasTrying = state.trying && state.running.id === state.trying.id;
     $("runFrame").src = "about:blank";
     state.running = null;
-    $("runView").hidden = true;
-    $("detailView").hidden = false;
-    document.body.classList.remove("running");
+    if (state.tab === "screen") state.tab = "machine";
+    if (wasTrying) {
+        state.trying = null;
+        const back = configStore.get(state.prevSelectedId) ? state.prevSelectedId : savedConfigs()[0]?.id || null;
+        state.selectedId = null;
+        select(back);
+        return;
+    }
+    render();
 }
 
 /* ---------- Add machine dialog ---------- */
@@ -1036,6 +1191,13 @@ function renderLocalImages() {
         h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "local", id: image.id, name: image.name }) },
             h("span", {}, image.name), h("span", { class: "tag" }, formatSize(image.size))),
         h("button", {
+            type: "button", class: "btn small", "aria-label": `Download ${image.name}`, title: "Save a copy of this image as a file",
+            onclick: async () => {
+                const record = await getLocalImage(image.id);
+                if (record) await saveFile("diskImage", image.name, record.blob);
+            }
+        }, "Download"),
+        h("button", {
             type: "button", class: "btn small danger", "aria-label": `Delete ${image.name}`,
             onclick: async () => {
                 if (!confirm(`Delete "${image.name}" from this browser? Machines that use it will start with that drive empty.`)) return;
@@ -1163,28 +1325,18 @@ function wireStaticUI() {
     $("addConfirm").addEventListener("click", confirmAdd);
     $("addTry").addEventListener("click", tryAdd);
     $("btnImport").addEventListener("click", async () => {
-        const [file] = await openFiles("config");
-        if (file) importFile(file);
+        const [file] = await openFiles(["package", "config"]);
+        if (file) importAny(file);
     });
     $("btnExportAll").addEventListener("click", exportAll);
     $("btnSettings").addEventListener("click", openSettingsDialog);
 
-    $("btnStop").addEventListener("click", stopMachine);
-    $("btnKeep").addEventListener("click", keepTriedMachine);
     // The machine page reloads on Restart, so re-attach the mouse capture watcher on every load.
     $("runFrame").addEventListener("load", watchRunFrame);
     $("btnSidebar").addEventListener("click", () => setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed")));
     let collapsed = false;
     try { collapsed = localStorage.getItem(SIDEBAR_KEY) === "1"; } catch { /* storage unavailable */ }
     setSidebarCollapsed(collapsed, false);
-    $("btnRestart").addEventListener("click", () => {
-        if (state.running) $("runFrame").src = state.running.url + "&r=" + Date.now();
-    });
-    $("btnPopOut").addEventListener("click", () => {
-        if (!state.running) return;
-        window.open(state.running.url, "_blank");
-        stopMachine();
-    });
 
     for (const button of document.querySelectorAll("#diskDialog .tab")) {
         button.addEventListener("click", () => setDialogTab(button.dataset.tab));
@@ -1203,6 +1355,11 @@ function wireStaticUI() {
     window.addEventListener("message", event => {
         if (event.origin !== location.origin || event.data?.source !== "xdpcjs-run") return;
         if (event.data.type === "error") toast(`Machine failed to start: ${event.data.detail}`, "error");
+        if (event.data.type === "diskSaved") {
+            // The machine page stored a hard disk from its Save C:/D: button (and attached it to the machine).
+            toast(event.data.detail.message);
+            listLocalImages().then(images => { state.localImages = images; render(); }).catch(() => render());
+        }
     });
     document.addEventListener("click", event => {
         for (const menu of document.querySelectorAll("details.menu[open]")) {

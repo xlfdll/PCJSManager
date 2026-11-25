@@ -134,12 +134,17 @@ export const MAX_LOCAL_IMAGE = 256 * 1024 * 1024;
 export async function listLocalImages() {
     const records = await withStore("readonly", store => store.getAll());
     return (records || [])
-        .map(({ id, name, size, added }) => ({ id, name, size, added }))
+        .map(({ id, name, size, added, origin }) => ({ id, name, size, added, origin }))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
-/** Stores a File as a local image and returns its metadata. */
-export async function addLocalImage(file) {
+/**
+ * Stores a File as a local image and returns its metadata.
+ * @param {File} file
+ * @param {{machine: string, drive: string}} [origin] machine and drive the image belongs to (hard disks
+ *        saved from a running machine or imported from a package), so a later save can replace it
+ */
+export async function addLocalImage(file, origin) {
     if (file.size > MAX_LOCAL_IMAGE) {
         throw new Error(`${file.name} is ${Math.round(file.size / 1024 / 1024)} MB; local images are limited to ${MAX_LOCAL_IMAGE / 1024 / 1024} MB.`);
     }
@@ -148,10 +153,11 @@ export async function addLocalImage(file) {
         name: file.name,
         size: file.size,
         added: new Date().toISOString(),
-        blob: file.slice(0, file.size, file.type || "application/octet-stream")
+        blob: file.slice(0, file.size, file.type || "application/octet-stream"),
+        origin: origin || null
     };
     await withStore("readwrite", store => store.put(record));
-    return { id: record.id, name: record.name, size: record.size, added: record.added };
+    return { id: record.id, name: record.name, size: record.size, added: record.added, origin: record.origin };
 }
 
 export async function getLocalImage(id) {

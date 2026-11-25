@@ -8,10 +8,77 @@
 import { loadCatalog, pcjsPath, fetchJSON } from "./catalog.js";
 import { loadLocalDisks, localDiskPath, localizeLibrary } from "./localdisks.js";
 import { buildMachine } from "./machinexml.js";
-import { localImageURL } from "./disks.js";
+import { localImageURL, addLocalImage, getLocalImage, deleteLocalImage } from "./disks.js";
 import { decodeConfig } from "./share.js";
+import { configStore, HARD_DRIVE_LETTERS } from "./settings.js";
 
 const notice = document.getElementById("notice");
+
+/* ---------- Save C:/D: keeps the hard disk in this browser ----------
+ *
+ * PCjs's "Save C:" button encodes the drive as a raw image and starts a download (an <a download>
+ * click on a blob URL), then shows an alert. Here that download is redirected: the image is stored in
+ * this browser and attached to the saved machine, so the next start continues from it; the notice
+ * offers the file as a download too.
+ */
+
+let pendingDrive = null;
+let swallowAlert = false;
+
+document.addEventListener("click", event => {
+    const button = event.target.closest?.("button");
+    const match = button && /^Save ([CD]):$/.exec(button.textContent.trim());
+    if (match) pendingDrive = match[1];
+}, true);
+
+const originalClick = HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click = function () {
+    if (pendingDrive && this.download && this.href.startsWith("blob:")) {
+        const letter = pendingDrive;
+        pendingDrive = null;
+        swallowAlert = true;            // PCjs follows the download with "Check your Downloads folder"
+        keepHardDisk(letter, this.href).catch(error => showNotice(`Couldn't keep hard disk ${letter}: ${error.message}`, true));
+        return;
+    }
+    return originalClick.call(this);
+};
+
+const originalAlert = window.alert.bind(window);
+window.alert = message => {
+    if (swallowAlert) { swallowAlert = false; return; }
+    originalAlert(message);
+};
+
+async function keepHardDisk(letter, blobURL) {
+    const config = decodeConfig(location.hash);
+    const blob = await (await fetch(blobURL)).blob();
+    const stored = config && configStore.get(config.id);
+    const machineName = stored?.name || config?.name || "Machine";
+    const name = `${machineName} - ${letter}.img`;
+    const index = HARD_DRIVE_LETTERS.indexOf(letter);
+    const record = await addLocalImage(new File([blob], name), stored ? { machine: stored.id, drive: letter } : null);
+
+    let message;
+    if (stored && stored.settings.hardDisks?.[index]) {
+        // Replace the image from this drive's previous save, then attach the new one.
+        const previous = stored.settings.hardDisks[index].media;
+        stored.settings.hardDisks[index].media = { type: "local", id: record.id, name: record.name };
+        configStore.put(stored);
+        if (previous?.type === "local" && previous.id !== record.id) {
+            const old = await getLocalImage(previous.id);
+            if (old?.origin?.machine === stored.id && old.origin.drive === letter) await deleteLocalImage(previous.id);
+        }
+        message = `Saved hard disk ${letter}: in this browser. "${machineName}" will start with it next time.`;
+    } else {
+        message = `Saved hard disk ${letter}: in this browser as "${name}" (Local images). Save this machine to My machines and choose that image for drive ${letter}: to use it.`;
+    }
+    notice.replaceChildren(message, " ",
+        Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name, textContent: "Download a copy" }));
+    notice.classList.remove("error");
+    notice.hidden = false;
+    setTimeout(() => { notice.hidden = true; }, 15000);
+    post("diskSaved", { letter, message });
+}
 
 // Inside the manager, the run bar already shows the machine name (see css/run.css).
 document.documentElement.classList.toggle("embedded", window.parent !== window);
