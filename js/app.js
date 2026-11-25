@@ -11,6 +11,7 @@ import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImag
 import { buildMachine, familySupported } from "./machinexml.js";
 import { encodeConfig } from "./share.js";
 import { openFiles, saveFile } from "./files.js";
+import { loadLocalDisks, isLocalDisk } from "./localdisks.js";
 
 const SELECTED_KEY = "xdpcjs.selected";
 const LIBRARY_LIMIT = 250;
@@ -808,9 +809,10 @@ async function openDiskDialog(target) {
     $("diskDialogTitle").textContent = hdd ? `Hard disk ${letter}:` : `Disk for drive ${letter}:`;
     $("diskDialogSub").textContent = label;
     $("libraryTab").textContent = hdd ? "PCjs disk images" : "PCjs library";
-    $("libraryNote").textContent = hdd
-        ? "These prepared hard disk images are downloaded from harddisks.pcjs.org when the machine starts. Choosing one also sets the drive type it needs."
-        : "Library disks are downloaded from diskettes.pcjs.org when the machine starts.";
+    const mirror = state.localDisks ? " Disks marked “This server” load from this site’s local mirror." : "";
+    $("libraryNote").textContent = (hdd
+        ? "Prepared hard disk images are downloaded from harddisks.pcjs.org when the machine starts. Choosing one also sets the drive type it needs."
+        : "Library disks are downloaded from pcjs.org when the machine starts.") + mirror;
     $("diskSearch").value = "";
     $("diskURL").value = "";
     $("diskDialog").showModal();
@@ -870,7 +872,9 @@ function renderHardDiskImages() {
         return h("li", {},
             h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "library", name: image.name, path: image.path }, image.driveType) },
                 h("span", {}, image.name),
-                type && h("span", { class: "tag" }, `${type.mb} MB`)));
+                h("span", { class: "tags" },
+                    isLocalDisk(image.path, state.localDisks) && h("span", { class: "tag local" }, "This server"),
+                    type && h("span", { class: "tag" }, `${type.mb} MB`))));
     });
     $("libraryCount").textContent = `${images.length} prepared disk image${images.length === 1 ? "" : "s"} for this controller.`;
     $("libraryList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No matching disk images.")]));
@@ -891,7 +895,9 @@ function renderLibrary() {
     const items = shown.map(disk => h("li", {},
         h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "library", name: disk.name, path: disk.path }) },
             h("span", {}, disk.name),
-            disk.format && h("span", { class: "tag" }, disk.format.replace(/^PC/, "")))));
+            h("span", { class: "tags" },
+                isLocalDisk(disk.path, state.localDisks) && h("span", { class: "tag local" }, "This server"),
+                disk.format && h("span", { class: "tag" }, disk.format.replace(/^PC/, ""))))));
     $("libraryCount").textContent = matches.length > LIBRARY_LIMIT
         ? `Showing ${LIBRARY_LIMIT} of ${matches.length} disks that fit this drive. Type to narrow the list.`
         : `${matches.length} disk${matches.length === 1 ? "" : "s"} that fit this drive.`;
@@ -1025,6 +1031,7 @@ async function init() {
         return;
     }
     state.presets = presetConfigs(state.catalog);
+    state.localDisks = await loadLocalDisks(state.catalog.runtime);
     try { state.localImages = await listLocalImages(); } catch { state.localImages = []; }
 
     let saved = null;

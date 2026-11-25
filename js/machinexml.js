@@ -205,9 +205,14 @@ export function familySupported(def) {
 
 /* ---------- Builder ---------- */
 
+/** Applies options.mapDiskPath (e.g. to a local mirror) to a PCjs disk path. */
+function mapDisk(path, options) {
+    return options.mapDiskPath ? options.mapDiskPath(path) : path;
+}
+
 async function mediaPath(media, options, warnings, label) {
     if (!media) return null;
-    if (media.type === "library") return media.path || null;
+    if (media.type === "library") return media.path ? mapDisk(media.path, options) : null;
     if (media.type === "url") return media.url;
     if (media.type === "local") {
         const url = options.resolveLocal ? await options.resolveLocal(media.id) : null;
@@ -222,6 +227,9 @@ async function mediaPath(media, options, warnings, label) {
  * @param {object} config  configuration ({machine, name, settings})
  * @param {object} [options]
  * @param {(id: string) => Promise<string|null>} [options.resolveLocal] returns a loadable URL for a local image
+ * @param {(path: string) => string} [options.mapDiskPath] maps PCjs disk paths (e.g. to a local mirror)
+ * @param {string} [options.diskettesURL] replaces the PCjs diskette library URL (e.g. a localized copy)
+ * @param {string} [options.diskServer] replaces the default diskette server path
  * @returns {Promise<{xml: string, parms: object, title: string, warnings: string[]}>}
  */
 export async function buildMachine(catalog, config, options = {}) {
@@ -279,8 +287,8 @@ export async function buildMachine(catalog, config, options = {}) {
 
     out.push(`<fdc${attrs({
         id: "fdcNEC",
-        diskettes: catalog.runtime.diskettes,
-        server: catalog.runtime.diskServer,
+        diskettes: options.diskettesURL || catalog.runtime.diskettes,
+        server: options.diskServer || catalog.runtime.diskServer,
         sortBy: "name",
         pos: "left",
         padLeft: "8px",

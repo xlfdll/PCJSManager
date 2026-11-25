@@ -7,7 +7,9 @@
     "xsl": "/machines/pcx86/xsl/components.xsl",
     "css": "/machines/pcx86/xsl/components.css",
     "diskettes": "/machines/pcx86/diskettes.json",
-    "diskServer": "/disks/diskettes"
+    "diskServer": "/disks/diskettes",
+    "localDisks": "disks/index.json",
+    "@localDisks": "Inventory written by scripts/sync-disks.ps1; mirrored disks load from this server instead of pcjs.org. Without the file, nothing changes."
   },
   "machines": [
     "machines/ibm-5150.json",

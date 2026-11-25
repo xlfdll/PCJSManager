@@ -171,6 +171,28 @@ if (-not $SkipHardDisks) {
     Write-Host "$downloaded downloaded, $present already present."
 }
 
+# ---------- Inventory for XDPCJS ----------
+
+# index.json tells XDPCJS which collections and hard disk images are available locally; anything not
+# listed keeps loading from pcjs.org. Delete index.json to make XDPCJS ignore the local mirrors.
+$collections = @(Get-ChildItem -LiteralPath $Destination -Directory |
+    Where-Object { $_.Name -ne 'harddisks' -and (Test-Path -LiteralPath (Join-Path $_.FullName '.git')) } |
+    ForEach-Object { $_.Name } | Sort-Object)
+$hardDiskRoot = Join-Path $Destination 'harddisks'
+$hardDisks = @()
+if (Test-Path -LiteralPath $hardDiskRoot) {
+    $hardDisks = @(Get-ChildItem -LiteralPath $hardDiskRoot -Recurse -File -Filter '*.json' |
+        ForEach-Object { $_.FullName.Substring($hardDiskRoot.Length + 1) -replace '\\', '/' } | Sort-Object)
+}
+[ordered]@{
+    generated   = (Get-Date).ToString('s')
+    source      = "$($config.SourceUrl)/$($config.Owner)"
+    collections = $collections
+    harddisks   = $hardDisks
+} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Destination 'index.json') -Encoding UTF8
+Write-Host ""
+Write-Host "index.json: $($collections.Count) collection(s), $($hardDisks.Count) hard disk image(s)."
+
 Write-Host ""
 if ($failures.Count) {
     Write-Warning "Finished with errors: $($failures -join ', ')"

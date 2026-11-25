@@ -5,7 +5,8 @@
  *   run.html#config=<base64url(JSON configuration)>
  */
 
-import { loadCatalog, pcjsPath } from "./catalog.js";
+import { loadCatalog, pcjsPath, fetchJSON } from "./catalog.js";
+import { loadLocalDisks, localDiskPath, localizeLibrary } from "./localdisks.js";
 import { buildMachine } from "./machinexml.js";
 import { localImageURL } from "./disks.js";
 import { decodeConfig } from "./share.js";
@@ -46,11 +47,36 @@ async function start() {
     }
 
     const catalog = await loadCatalog();
-    const machine = await buildMachine(catalog, config, { resolveLocal: localImageURL });
+    const options = { resolveLocal: localImageURL, ...await localDiskOptions(catalog.runtime) };
+    const machine = await buildMachine(catalog, config, options);
     if (machine.warnings.length) showNotice(machine.warnings.join("\n"));
 
     window.embedPCx86("machine", machine.xml, pcjsPath(catalog.runtime.xsl), JSON.stringify(machine.parms));
     post("started", { title: machine.title, warnings: machine.warnings });
+}
+
+/**
+ * When the site has local disk mirrors (disks/index.json), load mirrored disks from this server: map
+ * disk paths, and give PCjs a copy of its diskette library whose servers point at the mirror, so disks
+ * picked inside the running machine load locally too.
+ */
+async function localDiskOptions(runtime) {
+    const local = await loadLocalDisks(runtime);
+    if (!local) return {};
+    const options = { mapDiskPath: path => localDiskPath(path, local) };
+    // The FDC's default server ("/disks/diskettes") is used for library entries without their own.
+    const server = `${runtime.diskServer || ""}/`;
+    const localServer = localDiskPath(server, local);
+    if (localServer !== server) options.diskServer = localServer.slice(0, -1);
+    if (local.collections.size) {
+        try {
+            const library = localizeLibrary(await fetchJSON(pcjsPath(runtime.diskettes)), local);
+            options.diskettesURL = URL.createObjectURL(new Blob([JSON.stringify(library)], { type: "application/json" }));
+        } catch {
+            // Keep the original library (disks then load from pcjs.org).
+        }
+    }
+    return options;
 }
 
 window.addEventListener("hashchange", () => location.reload());
