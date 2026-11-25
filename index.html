@@ -10,6 +10,7 @@
 <body>
   <header class="appbar">
     <div class="brand">
+      <button type="button" class="btn icon" id="btnSidebar" aria-controls="sidebar" aria-expanded="true" title="Hide the machine list">☰</button>
       <span class="brand-mark" aria-hidden="true">▣</span>
       <span class="brand-name">XDPCJS</span>
       <span class="brand-sub">PC machine manager for PCjs</span>
@@ -22,7 +23,7 @@
   </header>
 
   <div class="layout">
-    <aside class="sidebar" aria-label="Machines">
+    <aside class="sidebar" id="sidebar" aria-label="Machines">
       <div class="sidebar-head">
         <h1>My machines</h1>
         <button type="button" class="btn small" id="btnAdd">+ Add</button>
@@ -40,9 +41,12 @@
           <span class="run-dot" aria-hidden="true"></span>
           <span id="runTitle" class="run-title"></span>
           <div class="actions">
-            <button type="button" class="btn" id="btnRestart" title="Power-cycle the machine with the same configuration">↻ Restart</button>
+            <button type="button" class="btn primary" id="btnKeep" hidden title="Save this default machine as your own, editable copy (it keeps running)">＋ Save to My machines</button>
             <button type="button" class="btn" id="btnPopOut" title="Move the machine to its own browser tab">⧉ New tab</button>
-            <button type="button" class="btn danger" id="btnStop">■ Stop</button>
+            <div class="btn-group" role="group" aria-label="Power">
+              <button type="button" class="btn" id="btnRestart" title="Power-cycle the machine with the same configuration">↻ Restart</button>
+              <button type="button" class="btn danger" id="btnStop" title="Turn the machine off and return to its settings">■ Stop</button>
+            </div>
           </div>
         </div>
         <iframe id="runFrame" title="Emulated machine" src="about:blank" allow="fullscreen; pointer-lock"></iframe>

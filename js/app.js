@@ -399,9 +399,81 @@ function renderStorage(config, def) {
     return nodes;
 }
 
+/* "Type at startup" is stored as one string where \r presses Enter ("$date\r$time\r"). The UI shows it
+   both as rows (each row followed by Enter, unless the last one isn't) and in that escaped form. */
+
+/** "$date\r$time\r" -> { text: "$date\n$time", enterAfterLast: true } */
+function autoTypeToRows(autoType) {
+    if (!autoType) return { text: "", enterAfterLast: true };
+    const enterAfterLast = autoType.endsWith("\r");
+    const body = enterAfterLast ? autoType.slice(0, -1) : autoType;
+    return { text: body.split("\r").join("\n"), enterAfterLast };
+}
+
+/** Rows (one per line; a blank row is just Enter) -> "$date\r$time\r" */
+function rowsToAutoType(text, enterAfterLast) {
+    const normalized = text.replace(/\r\n?/g, "\n");
+    if (!normalized) return "";
+    return normalized.split("\n").join("\r") + (enterAfterLast ? "\r" : "");
+}
+
+/** Shows control characters as \r and \n, and back. */
+const escapeAutoType = value => value.replace(/\r/g, "\\r").replace(/\n/g, "\\n");
+const unescapeAutoType = value => value.replace(/\\r/g, "\r").replace(/\\n/g, "\n");
+
+function autoTypeField(settings) {
+    const initial = autoTypeToRows(settings.autoType);
+    const rows = h("textarea", {
+        class: "autotype-rows",
+        rows: "5",
+        spellcheck: false,
+        placeholder: "(nothing)\nOne line per row; each row is followed by Enter",
+        "aria-label": "Keys typed at startup, one line per row"
+    });
+    rows.value = initial.text;
+    const enter = h("input", { type: "checkbox", checked: initial.enterAfterLast });
+    const raw = h("input", {
+        type: "text",
+        class: "autotype-raw",
+        spellcheck: false,
+        placeholder: "(nothing)",
+        "aria-label": "Keys typed at startup, with \\r for Enter"
+    });
+    raw.value = escapeAutoType(settings.autoType);
+
+    const current = () => unescapeAutoType(raw.value);
+    // Rows and checkbox -> escaped form.
+    const fromRows = () => { raw.value = escapeAutoType(rowsToAutoType(rows.value, enter.checked)); };
+    // Escaped form -> rows and checkbox.
+    const fromRaw = () => {
+        const parsed = autoTypeToRows(current());
+        rows.value = parsed.text;
+        enter.checked = parsed.enterAfterLast;
+    };
+    const save = () => {
+        const value = current();
+        if (value !== settings.autoType) updateSettings(s => { s.autoType = value; });
+    };
+    rows.addEventListener("input", fromRows);
+    enter.addEventListener("change", () => { fromRows(); save(); });
+    raw.addEventListener("input", fromRaw);
+    rows.addEventListener("change", save);
+    raw.addEventListener("change", save);
+
+    return h("div", { class: "field" },
+        h("label", { for: "autotypeRows" }, "Type at startup"),
+        h("div", { class: "control autotype" },
+            Object.assign(rows, { id: "autotypeRows" }),
+            h("label", { class: "check" }, enter, " Press Enter after the last line"),
+            h("div", { class: "autotype-raw-row" }, h("span", { class: "muted" }, "As typed:"), raw),
+            h("p", { class: "hint" },
+                "Keys typed once the machine waits for input. Each row is followed by Enter (\\r). ",
+                "$date and $time type today's date and time, so $date and $time on their own rows answer the DOS date and time prompts. ",
+                "Edit either box; the other follows.")));
+}
+
 function renderOptions(config) {
     const settings = config.settings;
-    const autoTypeDisplay = settings.autoType.replace(/\r/g, "\\r").replace(/\n/g, "\\n");
     return [
         h("div", { class: "field" }, h("span", { class: "label" }, "Behavior"),
             h("div", { class: "control checks" },
@@ -413,13 +485,7 @@ function renderOptions(config) {
                     type: "checkbox", checked: settings.sound,
                     onchange: event => updateSettings(s => { s.sound = event.target.checked; })
                 }), " PC speaker sound"))),
-        field("Type at startup", h("input", {
-            type: "text",
-            value: autoTypeDisplay,
-            spellcheck: false,
-            placeholder: "(nothing)",
-            onchange: event => updateSettings(s => { s.autoType = event.target.value.replace(/\\r/g, "\r").replace(/\\n/g, "\n"); })
-        }), "Keys typed once the machine is ready. $date types today's date and \\r presses Enter, so $date\\r answers the DOS date prompt.")
+        autoTypeField(settings)
     ];
 }
 
@@ -504,13 +570,25 @@ function openInNewTab(config) {
 }
 
 function startMachine(config) {
-    state.running = { id: config.id, name: config.name, url: runURL(config) };
+    state.running = { id: config.id, name: config.name, url: runURL(config), config };
     $("runTitle").textContent = config.preset ? `${config.name} (trying, not saved)` : config.name;
+    $("btnKeep").hidden = !config.preset;
     $("runFrame").src = state.running.url;
     $("detailView").hidden = true;
     $("runView").hidden = false;
     document.body.classList.add("running");
     $("runFrame").focus();
+}
+
+/** Saves the default machine being tried as an editable copy; the running machine keeps going. */
+function keepTriedMachine() {
+    const tried = state.running?.config;
+    if (!tried?.preset) return;
+    state.tab = "machine";
+    const copy = addCopy(tried, tried.name);
+    state.running = { ...state.running, id: copy.id, name: copy.name, config: copy };
+    $("runTitle").textContent = copy.name;
+    $("btnKeep").hidden = true;
 }
 
 function stopMachine() {
@@ -1021,6 +1099,20 @@ async function changeDiskSource(value) {
     toast(`Disk images: ${DISK_SOURCES[value]}.${running}`);
 }
 
+/* ---------- Collapsible machine list ---------- */
+
+const SIDEBAR_KEY = "xdpcjs.sidebarCollapsed";
+
+function setSidebarCollapsed(collapsed, remember = true) {
+    document.body.classList.toggle("sidebar-collapsed", collapsed);
+    const button = $("btnSidebar");
+    button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    button.title = collapsed ? "Show the machine list" : "Hide the machine list";
+    if (remember) {
+        try { localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0"); } catch { /* storage unavailable */ }
+    }
+}
+
 /* ---------- Startup ---------- */
 
 function wireStaticUI() {
@@ -1057,6 +1149,11 @@ function wireStaticUI() {
     $("btnSettings").addEventListener("click", openSettingsDialog);
 
     $("btnStop").addEventListener("click", stopMachine);
+    $("btnKeep").addEventListener("click", keepTriedMachine);
+    $("btnSidebar").addEventListener("click", () => setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed")));
+    let collapsed = false;
+    try { collapsed = localStorage.getItem(SIDEBAR_KEY) === "1"; } catch { /* storage unavailable */ }
+    setSidebarCollapsed(collapsed, false);
     $("btnRestart").addEventListener("click", () => {
         if (state.running) $("runFrame").src = state.running.url + "&r=" + Date.now();
     });

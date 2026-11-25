@@ -425,3 +425,42 @@ dialog.xwide { width: min(1040px, calc(100vw - 32px)); }
   font-size: 13px; overflow-wrap: anywhere;
 }
 .mirror-status code { font-family: var(--mono); font-size: 12px; }
+
+/* ---------- Type at startup ---------- */
+
+.autotype { display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.autotype-rows {
+  width: 100%; min-height: 7.5em; resize: vertical;
+  padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--panel); color: var(--text);
+  font: 13px/1.5 var(--mono);
+}
+.autotype-raw-row { display: flex; align-items: center; gap: 8px; }
+.autotype-raw-row .muted { white-space: nowrap; font-size: 12.5px; }
+.autotype-raw { flex: 1; min-width: 0; max-width: none !important; font-family: var(--mono) !important; font-size: 13px; }
+.autotype .hint { margin: 0; }
+@media (max-width: 760px) {
+  /* iOS zooms into form fields with text smaller than 16px. */
+  .autotype-rows, .autotype-raw { font-size: 16px !important; }
+}
+
+/* ---------- Collapsible machine list ---------- */
+
+.btn.icon { padding: 4px 9px; font-size: 15px; line-height: 1.2; align-self: center; }
+.brand { align-items: center; }
+body.sidebar-collapsed .sidebar { display: none; }
+
+/* ---------- Joined button group (Restart | Stop) ---------- */
+
+.btn-group { display: inline-flex; }
+.btn-group .btn { border-radius: 0; }
+.btn-group .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.btn-group .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.btn-group .btn + .btn { margin-left: -1px; }
+.btn-group .btn:hover { position: relative; z-index: 1; }
+
+@media (max-width: 760px) {
+  .run-bar .actions .btn-group { flex: 2; }
+  .run-bar .actions .btn-group .btn { flex: 1; }
+}
