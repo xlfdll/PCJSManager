@@ -1,0 +1,678 @@
+/**
+ * XDPCJS manager (index.html): machine list, settings, disk images, import/export, and launching.
+ */
+
+import { loadCatalog, choiceValue, choiceLabel, findChoice } from "./catalog.js";
+import {
+    DRIVE_LETTERS, configStore, createConfig, presetConfigs, normalizeSettings, defaultSettings,
+    summarize, exportPayload, parseImport, downloadText, safeFileName
+} from "./settings.js";
+import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage } from "./disks.js";
+import { buildMachine, familySupported } from "./machinexml.js";
+import { encodeConfig } from "./share.js";
+
+const SELECTED_KEY = "xdpcjs.selected";
+const LIBRARY_LIMIT = 250;
+
+/** Settings tabs and the option keys they show. Options not listed here appear on the Machine tab. */
+const TABS = [
+    { id: "machine", label: "Machine", keys: ["bios", "basic", "cpu", "speed", "fpu", "ram"] },
+    { id: "display", label: "Display", keys: ["video"] },
+    { id: "input", label: "Input", keys: ["keyboard", "mouse"] },
+    { id: "storage", label: "Storage", keys: ["floppyType"] },
+    { id: "ports", label: "Ports", keys: ["serial", "parallel"] },
+    { id: "options", label: "Options", keys: [] }
+];
+
+const state = {
+    catalog: null,
+    presets: [],
+    selectedId: null,
+    tab: "machine",
+    localImages: [],
+    library: null,
+    dialogDrive: null,
+    dialogTab: "library",
+    running: null
+};
+
+const $ = id => document.getElementById(id);
+
+/** Small DOM builder: h("div", {class: "x", onclick}, child, ...). */
+function h(tag, props = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+        if (value === undefined || value === null || value === false) continue;
+        if (key === "class") el.className = value;
+        else if (key === "dataset") Object.assign(el.dataset, value);
+        else if (key.startsWith("on") && typeof value === "function") el.addEventListener(key.slice(2), value);
+        else if (key in el && typeof value !== "string") el[key] = value;
+        else el.setAttribute(key, value === true ? "" : value);
+    }
+    for (const child of children.flat(Infinity)) {
+        if (child === null || child === undefined || child === false) continue;
+        el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return el;
+}
+
+function toast(message, kind = "info") {
+    const item = h("div", { class: `toast ${kind}`, role: kind === "error" ? "alert" : "status" }, message);
+    $("toasts").append(item);
+    setTimeout(() => item.classList.add("leaving"), kind === "error" ? 7000 : 3500);
+    setTimeout(() => item.remove(), kind === "error" ? 7400 : 3900);
+}
+
+function formatSize(bytes) {
+    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+/* ---------- Configurations ---------- */
+
+function allConfigs() {
+    return [...state.presets, ...configStore.list()];
+}
+
+function currentConfig() {
+    return allConfigs().find(config => config.id === state.selectedId) || null;
+}
+
+function machineDef(config) {
+    return config ? state.catalog.machineById.get(config.machine) : null;
+}
+
+function select(id) {
+    state.selectedId = id;
+    try { localStorage.setItem(SELECTED_KEY, id); } catch { /* storage unavailable */ }
+    render();
+}
+
+function updateSettings(mutate) {
+    const config = currentConfig();
+    if (!config || config.preset) return;
+    const def = machineDef(config);
+    const settings = JSON.parse(JSON.stringify(config.settings));
+    mutate(settings, def);
+    config.settings = normalizeSettings(def, settings);
+    configStore.put(config);
+    render();
+}
+
+function saveConfig(config) {
+    configStore.put(config);
+    render();
+}
+
+function customize(config) {
+    const def = machineDef(config);
+    const copy = createConfig(def, uniqueName(config.preset ? `${config.name} (custom)` : `${config.name} (copy)`), config.settings);
+    configStore.put(copy);
+    select(copy.id);
+    toast(`Created "${copy.name}". Changes are saved automatically.`);
+}
+
+function uniqueName(base) {
+    const names = new Set(configStore.list().map(config => config.name));
+    if (!names.has(base)) return base;
+    for (let i = 2; ; i++) if (!names.has(`${base} ${i}`)) return `${base} ${i}`;
+}
+
+/* ---------- Rendering: list ---------- */
+
+function render() {
+    renderList();
+    renderDetail();
+}
+
+function renderList() {
+    const list = $("machineList");
+    const custom = configStore.list().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const item = config => {
+        const def = machineDef(config);
+        return h("li", {},
+            h("button", {
+                type: "button",
+                class: "machine-item" + (config.id === state.selectedId ? " selected" : ""),
+                "aria-current": config.id === state.selectedId ? "true" : undefined,
+                onclick: () => select(config.id)
+            },
+            h("span", { class: "machine-icon", "aria-hidden": "true" }, config.preset ? "🔒" : "🖥"),
+            h("span", { class: "machine-text" },
+                h("span", { class: "machine-name" }, config.name),
+                h("span", { class: "machine-sub" }, def ? summarize(def, config.settings) : `Unknown machine "${config.machine}"`))));
+    };
+    list.replaceChildren(
+        h("li", { class: "list-heading" }, "Defaults"),
+        ...state.presets.map(item),
+        h("li", { class: "list-heading" }, "My machines"),
+        ...(custom.length ? custom.map(item) : [h("li", { class: "list-empty" }, "None yet. Use New or Customize a default.")])
+    );
+}
+
+/* ---------- Rendering: detail ---------- */
+
+function renderDetail() {
+    const config = currentConfig();
+    const detail = $("detailView");
+    if (!config) {
+        detail.replaceChildren(h("div", { class: "empty-state" }, h("p", {}, "Select a machine on the left, or create a new one.")));
+        return;
+    }
+    const def = machineDef(config);
+    const readOnly = !!config.preset;
+
+    const header = h("div", { class: "detail-head" },
+        h("div", { class: "title-block" },
+            readOnly
+                ? h("h2", { class: "config-title" }, config.name)
+                : h("input", {
+                    class: "config-title-input",
+                    value: config.name,
+                    "aria-label": "Machine name",
+                    onchange: event => {
+                        const name = event.target.value.trim();
+                        if (name) { config.name = name; saveConfig(config); } else event.target.value = config.name;
+                    }
+                }),
+            h("p", { class: "config-sub" }, def ? `${def.name} · ${summarize(def, config.settings)}` : `Unknown machine type "${config.machine}"`)),
+        h("div", { class: "actions" },
+            h("button", { type: "button", class: "btn primary", disabled: !def, onclick: () => startMachine(config) }, "▶ Start"),
+            readOnly
+                ? h("button", { type: "button", class: "btn", disabled: !def, onclick: () => customize(config) }, "Customize")
+                : h("button", { type: "button", class: "btn", onclick: () => customize(config) }, "Duplicate"),
+            h("details", { class: "menu" },
+                h("summary", { class: "btn" }, "More ▾"),
+                h("div", { class: "menu-items" },
+                    h("button", { type: "button", onclick: () => downloadConfig(config) }, "Download configuration (.json)"),
+                    h("button", { type: "button", disabled: !def, onclick: () => downloadXML(config) }, "Download PCjs machine XML"),
+                    h("button", { type: "button", disabled: !def, onclick: () => openInNewTab(config) }, "Start in new tab"),
+                    !readOnly && h("button", { type: "button", onclick: () => resetToDefaults(config) }, "Reset to defaults"),
+                    !readOnly && h("button", { type: "button", class: "danger", onclick: () => deleteConfig(config) }, "Delete")))));
+
+    const parts = [header];
+    if (readOnly) {
+        parts.push(h("div", { class: "banner" },
+            "This is a built-in default and can't be edited. ",
+            h("button", { type: "button", class: "link", onclick: () => customize(config) }, "Customize"),
+            " creates an editable copy in My machines."));
+    }
+    if (!def) {
+        parts.push(h("div", { class: "banner error" }, "This configuration refers to a machine type that is not in defs/catalog.json."));
+        detail.replaceChildren(...parts);
+        return;
+    }
+    if (!familySupported(def)) {
+        parts.push(h("div", { class: "banner error" }, `Machine family "${def.family}" has no generator in js/machinexml.js.`));
+    }
+
+    const tabs = h("div", { class: "tabs", role: "tablist" },
+        TABS.map(tab => h("button", {
+            type: "button",
+            role: "tab",
+            id: `tab-${tab.id}`,
+            class: "tab" + (state.tab === tab.id ? " active" : ""),
+            "aria-selected": state.tab === tab.id ? "true" : "false",
+            "aria-controls": "tabpanel",
+            onclick: () => { state.tab = tab.id; renderDetail(); }
+        }, tab.label)));
+    const panel = h("fieldset", { class: "tabpanel", id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${state.tab}`, disabled: readOnly });
+    panel.append(...renderTab(state.tab, config, def));
+    parts.push(tabs, panel);
+    detail.replaceChildren(...parts);
+}
+
+function field(label, control, hint) {
+    const id = control.id || `f-${Math.random().toString(36).slice(2)}`;
+    control.id = id;
+    return h("div", { class: "field" },
+        h("label", { for: id }, label),
+        h("div", { class: "control" }, control, hint && h("p", { class: "hint" }, hint)));
+}
+
+/** A <select> for a "choices" option. */
+function choiceSelect(def, key, value, onChange, filter) {
+    const option = def.options[key];
+    const choices = option.choices.filter(choice => !filter || filter(choice));
+    return h("select", { onchange: event => onChange(choices.map(choiceValue).find(v => String(v) === event.target.value)) },
+        choices.map(choice => h("option", { value: String(choiceValue(choice)), selected: choiceValue(choice) === value }, choiceLabel(choice))));
+}
+
+function optionField(def, config, key) {
+    const option = def.options[key];
+    const settings = config.settings;
+    if (option.choices) {
+        let filter;
+        let hint;
+        if (key === "ram") {
+            const maxRAM = findChoice(def, "bios", settings.bios)?.maxRAM;
+            if (maxRAM) {
+                filter = choice => choiceValue(choice) <= maxRAM;
+                hint = `Up to ${maxRAM} KB with the selected BIOS. Above 64 KB uses expansion memory (set by DIP switch SW2).`;
+            }
+        }
+        if (key === "mouse") hint = "The mouse's serial port is enabled automatically.";
+        if (key === "video") hint = "The monitor type DIP switches are set to match the adapter.";
+        const select = choiceSelect(def, key, settings[key], value => updateSettings(s => { s[key] = value; }), filter);
+        return field(option.label || key, select, hint);
+    }
+    if (option.ports) {
+        const boxes = option.ports.map(port => h("label", { class: "check" },
+            h("input", {
+                type: "checkbox",
+                checked: !!settings[key][port.value],
+                onchange: event => updateSettings(s => { s[key][port.value] = event.target.checked; })
+            }),
+            " ", port.label));
+        return h("div", { class: "field" }, h("span", { class: "label" }, option.label || key), h("div", { class: "control checks" }, boxes));
+    }
+    return null;
+}
+
+function renderTab(tabId, config, def) {
+    const listed = new Set(TABS.flatMap(tab => tab.keys));
+    const tab = TABS.find(t => t.id === tabId);
+    let keys = tab.keys.filter(key => def.options[key]);
+    if (tabId === "machine") keys = keys.concat(Object.keys(def.options).filter(key => !listed.has(key)));
+
+    if (tabId === "storage") return renderStorage(config, def);
+    if (tabId === "options") return renderOptions(config);
+
+    const nodes = [];
+    if (tabId === "machine") {
+        const machineSelect = h("select", {
+            onchange: event => changeMachineType(config, event.target.value)
+        }, state.catalog.machines.map(m => h("option", { value: m.id, selected: m.id === def.id }, m.name)));
+        nodes.push(field("Machine type", machineSelect, def.description));
+    }
+    for (const key of keys) {
+        const node = optionField(def, config, key);
+        if (node) nodes.push(node);
+    }
+    if (!nodes.length) nodes.push(h("p", { class: "muted" }, "Nothing to configure here for this machine."));
+    return nodes;
+}
+
+function mediaLabel(media) {
+    switch (media?.type) {
+    case "library": return [h("span", { class: "tag" }, "PCjs"), " ", media.name || media.path];
+    case "local": {
+        const known = state.localImages.some(image => image.id === media.id);
+        return [h("span", { class: "tag local" }, "Local"), " ", media.name, !known && h("span", { class: "tag warn" }, "missing")];
+    }
+    case "url": return [h("span", { class: "tag" }, "URL"), " ", media.url];
+    default: return [h("span", { class: "muted" }, "(empty)")];
+    }
+}
+
+function renderStorage(config, def) {
+    const settings = config.settings;
+    const nodes = [];
+    const max = def.maxFloppyDrives || 0;
+
+    nodes.push(h("h3", {}, "Floppy drives"));
+    if (!max) {
+        nodes.push(h("p", { class: "muted" }, "This machine has no floppy drives."));
+    } else {
+        const countSelect = h("select", {
+            onchange: event => updateSettings(s => {
+                const count = +event.target.value;
+                const type = s.floppyDrives[0];
+                while (s.floppyDrives.length < count) s.floppyDrives.push(type);
+                s.floppyDrives.length = count;
+            })
+        }, Array.from({ length: max }, (_, i) => h("option", { value: String(i + 1), selected: settings.floppyDrives.length === i + 1 }, String(i + 1))));
+        nodes.push(field("Number of drives", countSelect));
+
+        const rows = settings.floppyDrives.map((type, i) => {
+            const letter = DRIVE_LETTERS[i];
+            const media = settings.media[letter];
+            return h("tr", {},
+                h("th", { scope: "row" }, `${letter}:`),
+                h("td", {}, choiceSelect(def, "floppyType", type, value => updateSettings(s => { s.floppyDrives[i] = value; }))),
+                h("td", { class: "media-cell" }, mediaLabel(media)),
+                h("td", { class: "row-actions" },
+                    h("button", { type: "button", class: "btn small", onclick: () => openDiskDialog(letter) }, "Choose…"),
+                    h("button", {
+                        type: "button", class: "btn small", disabled: media.type === "none",
+                        onclick: () => updateSettings(s => { s.media[letter] = { type: "none" }; })
+                    }, "Eject")));
+        });
+        nodes.push(h("table", { class: "drives" },
+            h("thead", {}, h("tr", {}, h("th", {}, "Drive"), h("th", {}, "Type"), h("th", {}, "Disk at startup"), h("th", {}, h("span", { class: "sr-only" }, "Actions")))),
+            h("tbody", {}, rows)));
+        nodes.push(h("p", { class: "hint" },
+            "Disks can also be changed while the machine runs, using the drive controls under the screen. ",
+            "Local images are stored in this browser only."));
+    }
+
+    nodes.push(h("h3", {}, "Hard disks"));
+    nodes.push(h("p", { class: "muted" }, def.hdc
+        ? "Hard disk settings are not available yet."
+        : "This machine has no hard disk controller."));
+    return nodes;
+}
+
+function renderOptions(config) {
+    const settings = config.settings;
+    const autoTypeDisplay = settings.autoType.replace(/\r/g, "\\r").replace(/\n/g, "\\n");
+    return [
+        h("div", { class: "field" }, h("span", { class: "label" }, "Behavior"),
+            h("div", { class: "control checks" },
+                h("label", { class: "check" }, h("input", {
+                    type: "checkbox", checked: settings.autoStart,
+                    onchange: event => updateSettings(s => { s.autoStart = event.target.checked; })
+                }), " Power on automatically"),
+                h("label", { class: "check" }, h("input", {
+                    type: "checkbox", checked: settings.sound,
+                    onchange: event => updateSettings(s => { s.sound = event.target.checked; })
+                }), " PC speaker sound"))),
+        field("Type at startup", h("input", {
+            type: "text",
+            value: autoTypeDisplay,
+            spellcheck: false,
+            placeholder: "(nothing)",
+            onchange: event => updateSettings(s => { s.autoType = event.target.value.replace(/\\r/g, "\r").replace(/\\n/g, "\n"); })
+        }), "Keys typed once the machine is ready. $date types today's date and \\r presses Enter, so $date\\r answers the DOS date prompt.")
+    ];
+}
+
+/* ---------- Actions ---------- */
+
+function changeMachineType(config, machineId) {
+    const def = state.catalog.machineById.get(machineId);
+    if (!def || def.id === config.machine) return;
+    if (!confirm(`Switch "${config.name}" to ${def.name}? Its settings will be reset to that machine's defaults.`)) {
+        renderDetail();
+        return;
+    }
+    config.machine = def.id;
+    config.settings = normalizeSettings(def, defaultSettings(def));
+    saveConfig(config);
+}
+
+function resetToDefaults(config) {
+    if (!confirm(`Reset "${config.name}" to the default settings?`)) return;
+    const def = machineDef(config);
+    config.settings = normalizeSettings(def, defaultSettings(def));
+    saveConfig(config);
+    toast("Settings reset to defaults.");
+}
+
+function deleteConfig(config) {
+    if (!confirm(`Delete "${config.name}"? This can't be undone. Download its configuration first if you want to keep it.`)) return;
+    configStore.remove(config.id);
+    select(state.presets[0]?.id || configStore.list()[0]?.id || null);
+    toast(`Deleted "${config.name}".`);
+}
+
+function downloadConfig(config) {
+    downloadText(`${safeFileName(config.name)}.xdpcjs.json`, JSON.stringify(exportPayload([config]), null, 2));
+}
+
+function exportAll() {
+    const configs = configStore.list();
+    if (!configs.length) {
+        toast("There are no saved machines to export yet.");
+        return;
+    }
+    downloadText(`xdpcjs-machines-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportPayload(configs), null, 2));
+}
+
+async function importFile(file) {
+    try {
+        const { imported, skipped } = parseImport(await file.text(), state.catalog);
+        for (const config of imported) {
+            config.name = uniqueName(config.name);
+            configStore.put(config);
+        }
+        if (imported.length) select(imported[0].id);
+        const message = `Imported ${imported.length} machine${imported.length === 1 ? "" : "s"}.`;
+        toast(skipped.length ? `${message} Skipped (unknown machine type): ${skipped.join(", ")}` : message, skipped.length ? "error" : "info");
+    } catch (error) {
+        toast(`Import failed: ${error.message}`, "error");
+    }
+}
+
+async function downloadXML(config) {
+    try {
+        const machine = await buildMachine(state.catalog, config);
+        const header = `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Generated by XDPCJS. Machine parms: ${JSON.stringify(machine.parms).replace(/--/g, "- -")} -->\n`;
+        downloadText(`${safeFileName(config.name)}.xml`, header + machine.xml, "application/xml");
+        if (machine.warnings.length) toast(machine.warnings.join(" "), "error");
+    } catch (error) {
+        toast(error.message, "error");
+    }
+}
+
+function runURL(config) {
+    return `run.html#${encodeConfig(config)}`;
+}
+
+function openInNewTab(config) {
+    window.open(runURL(config), "_blank");
+}
+
+function startMachine(config) {
+    state.running = { id: config.id, name: config.name, url: runURL(config) };
+    $("runTitle").textContent = config.name;
+    $("runFrame").src = state.running.url;
+    $("detailView").hidden = true;
+    $("runView").hidden = false;
+    document.body.classList.add("running");
+    $("runFrame").focus();
+}
+
+function stopMachine() {
+    if (!state.running) return;
+    $("runFrame").src = "about:blank";
+    state.running = null;
+    $("runView").hidden = true;
+    $("detailView").hidden = false;
+    document.body.classList.remove("running");
+}
+
+/* ---------- New machine dialog ---------- */
+
+function openNewDialog() {
+    const dialog = $("newDialog");
+    const select = $("newMachineType");
+    select.replaceChildren(...state.catalog.machines.map(m => h("option", { value: m.id }, m.name)));
+    $("newMachineName").value = "";
+    $("newMachineName").placeholder = state.catalog.machines[0]?.name || "";
+    dialog.showModal();
+}
+
+function createFromDialog() {
+    const def = state.catalog.machineById.get($("newMachineType").value);
+    if (!def) return;
+    const config = createConfig(def, uniqueName($("newMachineName").value.trim() || def.name));
+    configStore.put(config);
+    state.tab = "machine";
+    select(config.id);
+}
+
+/* ---------- Disk dialog ---------- */
+
+function driveInfo(letter) {
+    const config = currentConfig();
+    const def = machineDef(config);
+    const index = DRIVE_LETTERS.indexOf(letter);
+    const type = findChoice(def, "floppyType", config.settings.floppyDrives[index]);
+    return { config, def, type };
+}
+
+async function openDiskDialog(letter) {
+    state.dialogDrive = letter;
+    const { type } = driveInfo(letter);
+    $("diskDialogTitle").textContent = `Disk for drive ${letter}:`;
+    $("diskDialogSub").textContent = type ? choiceLabel(type) : "";
+    $("diskSearch").value = "";
+    $("diskURL").value = "";
+    $("diskDialog").showModal();
+    setDialogTab(state.dialogTab);      // after showModal(), which moves focus to the first button
+    await Promise.all([refreshLibrary(), refreshLocalImages()]);
+}
+
+function setDialogTab(tab) {
+    state.dialogTab = tab;
+    for (const button of document.querySelectorAll("#diskDialog .tab")) {
+        const active = button.dataset.tab === tab;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    for (const pane of document.querySelectorAll("#diskDialog .dialog-pane")) pane.hidden = pane.dataset.pane !== tab;
+    if (tab === "library") $("diskSearch").focus();
+    if (tab === "url") $("diskURL").focus();
+}
+
+function insertMedia(media) {
+    const letter = state.dialogDrive;
+    updateSettings(s => { s.media[letter] = media; });
+    $("diskDialog").close();
+}
+
+async function refreshLibrary() {
+    const list = $("libraryList");
+    if (!state.library) {
+        list.replaceChildren(h("li", { class: "muted" }, "Loading the PCjs diskette library…"));
+        try {
+            state.library = await loadLibrary(state.catalog.runtime);
+        } catch (error) {
+            list.replaceChildren(h("li", { class: "error-text" }, `Couldn't load the library: ${error.message}`));
+            return;
+        }
+    }
+    renderLibrary();
+}
+
+function renderLibrary() {
+    if (!state.library || !state.dialogDrive) return;
+    const { type } = driveInfo(state.dialogDrive);
+    const terms = $("diskSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = state.library.filter(disk => fitsDrive(disk, type?.maxKB)
+        && terms.every(term => disk.name.toLowerCase().includes(term) || disk.title.toLowerCase().includes(term)));
+    const shown = matches.slice(0, LIBRARY_LIMIT);
+    const items = shown.map(disk => h("li", {},
+        h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "library", name: disk.name, path: disk.path }) },
+            h("span", {}, disk.name),
+            disk.format && h("span", { class: "tag" }, disk.format.replace(/^PC/, "")))));
+    $("libraryCount").textContent = matches.length > LIBRARY_LIMIT
+        ? `Showing ${LIBRARY_LIMIT} of ${matches.length} disks that fit this drive. Type to narrow the list.`
+        : `${matches.length} disk${matches.length === 1 ? "" : "s"} that fit this drive.`;
+    $("libraryList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No matching disks.")]));
+}
+
+async function refreshLocalImages() {
+    try {
+        state.localImages = await listLocalImages();
+    } catch (error) {
+        state.localImages = [];
+        $("localList").replaceChildren(h("li", { class: "error-text" }, `Local storage is unavailable: ${error.message}`));
+        return;
+    }
+    renderLocalImages();
+}
+
+function renderLocalImages() {
+    const items = state.localImages.map(image => h("li", { class: "local-row" },
+        h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "local", id: image.id, name: image.name }) },
+            h("span", {}, image.name), h("span", { class: "tag" }, formatSize(image.size))),
+        h("button", {
+            type: "button", class: "btn small danger", "aria-label": `Delete ${image.name}`,
+            onclick: async () => {
+                if (!confirm(`Delete "${image.name}" from this browser? Machines that use it will start with that drive empty.`)) return;
+                await deleteLocalImage(image.id);
+                await refreshLocalImages();
+                renderDetail();
+            }
+        }, "Delete")));
+    $("localList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No local images yet. Upload a floppy image (.img, .ima, .dsk, or a PCjs .json image).")]));
+}
+
+async function uploadImages(files) {
+    let last = null;
+    for (const file of files) {
+        try {
+            last = await addLocalImage(file);
+            toast(`Stored "${file.name}" in this browser.`);
+        } catch (error) {
+            toast(error.message, "error");
+        }
+    }
+    await refreshLocalImages();
+    renderDetail();
+    return last;
+}
+
+/* ---------- Startup ---------- */
+
+function wireStaticUI() {
+    $("btnNew").addEventListener("click", openNewDialog);
+    $("btnImport").addEventListener("click", () => $("importFile").click());
+    $("btnExportAll").addEventListener("click", exportAll);
+    $("importFile").addEventListener("change", event => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (file) importFile(file);
+    });
+
+    $("newForm").addEventListener("submit", event => {
+        if (event.submitter?.value === "create") createFromDialog();
+    });
+
+    $("btnStop").addEventListener("click", stopMachine);
+    $("btnRestart").addEventListener("click", () => {
+        if (state.running) $("runFrame").src = state.running.url + "&r=" + Date.now();
+    });
+    $("btnPopOut").addEventListener("click", () => {
+        if (!state.running) return;
+        window.open(state.running.url, "_blank");
+        stopMachine();
+    });
+
+    for (const button of document.querySelectorAll("#diskDialog .tab")) {
+        button.addEventListener("click", () => setDialogTab(button.dataset.tab));
+    }
+    $("diskSearch").addEventListener("input", renderLibrary);
+    $("btnUpload").addEventListener("click", () => $("imageFile").click());
+    $("imageFile").addEventListener("change", async event => {
+        const files = [...event.target.files];
+        event.target.value = "";
+        if (files.length) await uploadImages(files);
+    });
+    $("urlForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const url = $("diskURL").value.trim();
+        if (url) insertMedia({ type: "url", url });
+    });
+
+    window.addEventListener("message", event => {
+        if (event.origin !== location.origin || event.data?.source !== "xdpcjs-run") return;
+        if (event.data.type === "error") toast(`Machine failed to start: ${event.data.detail}`, "error");
+    });
+    document.addEventListener("click", event => {
+        for (const menu of document.querySelectorAll("details.menu[open]")) {
+            if (!menu.contains(event.target) || event.target.closest(".menu-items button")) menu.open = false;
+        }
+    });
+}
+
+async function init() {
+    wireStaticUI();
+    try {
+        state.catalog = await loadCatalog();
+    } catch (error) {
+        $("detailView").replaceChildren(h("div", { class: "banner error" }, `Couldn't load the machine catalog: ${error.message}`));
+        return;
+    }
+    state.presets = presetConfigs(state.catalog);
+    try { state.localImages = await listLocalImages(); } catch { state.localImages = []; }
+
+    let saved = null;
+    try { saved = localStorage.getItem(SELECTED_KEY); } catch { /* storage unavailable */ }
+    const ids = allConfigs().map(config => config.id);
+    state.selectedId = ids.includes(saved) ? saved : ids[0] || null;
+    render();
+}
+
+init();

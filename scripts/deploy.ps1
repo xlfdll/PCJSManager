@@ -1,0 +1,38 @@
+<#
+.SYNOPSIS
+    Mirrors the site (app files + pcjs\) into the IIS folder.
+
+.DESCRIPTION
+    Uses robocopy /MIR, so files in the target that are not part of the site are DELETED.
+    Repository-only files (.git, scripts, README.md, .gitignore) are not deployed.
+    Runs sync-pcjs.ps1 first if pcjs\ does not exist yet (or when -Sync is given).
+
+.EXAMPLE
+    .\scripts\deploy.ps1
+    .\scripts\deploy.ps1 -Sync
+    .\scripts\deploy.ps1 -Target \\server\share\pcjs
+#>
+[CmdletBinding()]
+param(
+    [string]$Target = 'Z:\Sites\Web\pcjs',
+    [switch]$Sync
+)
+
+$ErrorActionPreference = 'Stop'
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+
+if ($Sync -or -not (Test-Path -LiteralPath (Join-Path $root 'pcjs'))) {
+    & (Join-Path $PSScriptRoot 'sync-pcjs.ps1')
+    if ($LASTEXITCODE) { throw "sync-pcjs.ps1 failed." }
+}
+
+$excludeDirs = @((Join-Path $root '.git'), (Join-Path $root 'scripts'))
+$excludeFiles = @('README.md', '.gitignore', '.gitattributes')
+
+& robocopy $root $Target /MIR /XD $excludeDirs /XF $excludeFiles /R:2 /W:2 /NFL /NDL /NP /NJH
+if ($LASTEXITCODE -ge 8) {
+    throw "robocopy failed with exit code $LASTEXITCODE."
+}
+$global:LASTEXITCODE = 0
+Write-Host "Deployed to $Target"

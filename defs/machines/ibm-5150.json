@@ -1,0 +1,142 @@
+{
+  "id": "ibm-5150",
+  "name": "IBM Personal Computer (5150)",
+  "vendor": "IBM",
+  "year": 1981,
+  "family": "ibm5150",
+  "description": "The original IBM PC: Intel 8088 at 4.77 MHz, 16-64 KB on the motherboard plus ISA memory expansion, and 5.25\" floppy drives.",
+  "computerName": "IBM PC",
+  "chipsetModel": "5150",
+  "maxFloppyDrives": 2,
+  "options": {
+    "bios": {
+      "label": "BIOS",
+      "default": "rev1",
+      "choices": [
+        {
+          "value": "rev1",
+          "label": "IBM PC BIOS 04/24/81 (Rev 1)",
+          "maxRAM": 544,
+          "roms": [
+            { "id": "romBIOS", "addr": "0xfe000", "size": "0x2000", "file": "/machines/pcx86/ibm/5150/rom/bios/1981-04-24/PCBIOS-REV1.json5" }
+          ]
+        },
+        {
+          "value": "rev2",
+          "label": "IBM PC BIOS 10/19/81 (Rev 2)",
+          "maxRAM": 544,
+          "roms": [
+            { "id": "romBIOS", "addr": "0xfe000", "size": "0x2000", "file": "/machines/pcx86/ibm/5150/rom/bios/1981-10-19/PCBIOS-REV2.json5" }
+          ]
+        },
+        {
+          "value": "rev3",
+          "label": "IBM PC BIOS 10/27/82 (Rev 3)",
+          "maxRAM": 640,
+          "roms": [
+            { "id": "romBIOS", "addr": "0xfe000", "size": "0x2000", "file": "/machines/pcx86/ibm/5150/rom/bios/1982-10-27/PCBIOS-REV3.json5" }
+          ]
+        }
+      ]
+    },
+    "basic": {
+      "label": "ROM BASIC",
+      "default": "c100",
+      "choices": [
+        {
+          "value": "c100",
+          "label": "IBM Cassette BASIC C1.00",
+          "roms": [
+            { "id": "romBASIC", "addr": "0xf6000", "size": "0x8000", "file": "/machines/pcx86/ibm/5150/rom/basic/BASIC100.json5" }
+          ]
+        },
+        { "value": "none", "label": "None", "roms": [] }
+      ]
+    },
+    "cpu": {
+      "label": "CPU",
+      "default": "8088",
+      "choices": [
+        { "value": "8088", "label": "Intel 8088", "model": "8088", "id": "cpu8088" }
+      ]
+    },
+    "speed": {
+      "label": "Speed",
+      "default": 1,
+      "choices": [
+        { "value": 1, "label": "4.77 MHz (original)" },
+        { "value": 2, "label": "9.54 MHz (2x)" },
+        { "value": 4, "label": "19.08 MHz (4x)" },
+        { "value": 8, "label": "38.16 MHz (8x)" }
+      ]
+    },
+    "fpu": {
+      "label": "Math coprocessor",
+      "default": "none",
+      "choices": [
+        { "value": "none", "label": "None" },
+        { "value": "8087", "label": "Intel 8087", "model": "8087", "id": "fpu8087" }
+      ]
+    },
+    "ram": {
+      "label": "Memory (KB)",
+      "default": 64,
+      "choices": [16, 32, 48, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 480, 512, 544, 576, 608, 640]
+    },
+    "video": {
+      "label": "Video adapter",
+      "default": "mda",
+      "choices": [
+        { "value": "mda", "label": "IBM Monochrome Display Adapter (MDA)", "monitor": "mono", "ref": "/machines/pcx86/ibm/video/mda/ibm-mda.xml" }
+      ]
+    },
+    "keyboard": {
+      "label": "Keyboard controls",
+      "default": "softkeys",
+      "choices": [
+        { "value": "softkeys", "label": "On-screen keyboard (toggle with Keys)", "ref": "/machines/pcx86/ibm/keyboard/us83-softkeys.xml" },
+        { "value": "minimal", "label": "Minimal buttons (Esc, F1, F10)", "ref": "/machines/pcx86/ibm/keyboard/us83-buttons-minimal.xml" }
+      ]
+    },
+    "floppyType": {
+      "label": "Drive type",
+      "default": "ds",
+      "choices": [
+        { "value": "ds", "label": "5.25\" 320/360K (double-sided)", "heads": 2, "maxKB": 360 },
+        { "value": "ss", "label": "5.25\" 160/180K (single-sided)", "heads": 1, "maxKB": 180 }
+      ]
+    },
+    "serial": {
+      "label": "Serial ports",
+      "ports": [
+        { "value": "com1", "label": "COM1 (3F8h)", "adapter": 1, "default": true },
+        { "value": "com2", "label": "COM2 (2F8h)", "adapter": 2, "default": false }
+      ]
+    },
+    "parallel": {
+      "label": "Parallel ports",
+      "ports": [
+        { "value": "lpt1", "label": "LPT1 (378h)", "adapter": 2, "default": true }
+      ]
+    },
+    "mouse": {
+      "label": "Serial mouse",
+      "default": "none",
+      "choices": [
+        { "value": "none", "label": "None" },
+        { "value": "com1", "label": "Microsoft mouse on COM1" },
+        { "value": "com2", "label": "Microsoft mouse on COM2" }
+      ]
+    }
+  },
+  "defaults": {
+    "floppyDrives": ["ds", "ds"],
+    "media": {
+      "A": { "type": "library", "name": "PC DOS 2.00 (Disk 1)" },
+      "B": { "type": "library", "name": "PC DOS 2.00 (Disk 2)" }
+    },
+    "sound": true,
+    "autoStart": true,
+    "autoType": "$date\r"
+  }
+}

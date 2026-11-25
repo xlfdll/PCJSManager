@@ -1,0 +1,27 @@
+{
+  "runtime": {
+    "@note": "PCjs-native paths (as in the PCjs repo). They are served from the gitignored pcjs/ folder; scripts/sync-pcjs.ps1 copies every /machines/... or /assets/... path found in defs/.",
+    "script": "/machines/pcx86/releases/2.26/pcx86.js",
+    "sourceMap": "/machines/pcx86/releases/2.26/pcx86.js.map",
+    "polyfill": "/assets/js/xslt-polyfill.min.js",
+    "xsl": "/machines/pcx86/xsl/components.xsl",
+    "css": "/machines/pcx86/xsl/components.css",
+    "diskettes": "/machines/pcx86/diskettes.json",
+    "diskServer": "/disks/diskettes"
+  },
+  "machines": [
+    "machines/ibm-5150.json"
+  ],
+  "presets": [
+    {
+      "id": "preset-ibm5150-mda-64k",
+      "name": "IBM PC 5150 - MDA, 64 KB",
+      "machine": "ibm-5150",
+      "settings": {
+        "bios": "rev1",
+        "ram": 64,
+        "video": "mda"
+      }
+    }
+  ]
+}

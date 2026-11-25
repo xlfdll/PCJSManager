@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XDPCJS Machine</title>
+  <!--
+    PCjs must be loaded by static <script> tags: it hooks the page "load" event to power up machines,
+    and a script added after that event would never see it. Keep these paths in sync with
+    defs/catalog.json ("runtime").
+  -->
+  <link rel="stylesheet" href="pcjs/machines/pcx86/xsl/components.css">
+  <link rel="stylesheet" href="css/run.css">
+  <script src="pcjs/assets/js/xslt-polyfill.min.js"></script>
+  <script src="pcjs/machines/pcx86/releases/2.26/pcx86.js"></script>
+</head>
+<body>
+  <main id="stage">
+    <div id="machine" class="machine-placeholder">
+      <p class="machine-warning">Preparing machine...</p>
+    </div>
+  </main>
+  <div id="notice" class="notice" hidden></div>
+  <script type="module" src="js/run.js"></script>
+</body>
+</html>
