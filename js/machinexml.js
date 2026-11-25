@@ -160,6 +160,23 @@ const FAMILIES = {
     },
 
     /**
+     * PC compatibles whose DIP switch layouts differ from IBM's (AT&T 6300, Columbia MPC 1600, Zenith Z-150):
+     * the switch settings come verbatim from the machine definition (as shipped and tested by PCjs), and
+     * conventional memory is set by the RAM component's size.
+     */
+    fixed: {
+        chipset(def) {
+            return { model: def.chipsetModel, ...(def.switches || {}) };
+        },
+        ram(def, settings) {
+            return [{ id: "ramLow", addr: "0x00000", size: hex(settings.ram * 1024), test: def.ramTest === false ? "false" : undefined }];
+        },
+        parms(def, settings) {
+            return { floppyDrives: floppyHeads(def, settings) };
+        }
+    },
+
+    /**
      * COMPAQ DeskPro 386: AT-style CMOS; the first 1MB is split into 640K conventional memory and 384K
      * of COMPAQ memory at 0xFA0000; anything beyond is extended memory at 1MB.
      */
@@ -241,7 +258,8 @@ export async function buildMachine(catalog, config, options = {}) {
         `</cpu>`
     ];
 
-    for (const ram of family.ram(def, settings)) out.push(`<ram${attrs(ram)}/>`);
+    // Family RAM layout, plus any machine-specific extra RAM (e.g. the Z-150's BIOS scratchpad).
+    for (const ram of [...family.ram(def, settings), ...(def.extraRam || [])]) out.push(`<ram${attrs(ram)}/>`);
 
     // ROMs from every selected choice that carries them (BIOS, BASIC, ...), plus the hard disk controller's.
     const hardDisks = def.hdc ? settings.hardDisks : [];

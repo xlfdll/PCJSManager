@@ -101,6 +101,12 @@ export function normalizeSettings(def, input = {}) {
     let drives = Array.isArray(settings.floppyDrives) ? settings.floppyDrives : base.floppyDrives;
     drives = drives.slice(0, maxDrives).map(type => types.includes(type) ? type : types[0]);
     if (maxDrives && !drives.length) drives = [types[0]];
+    if (def.fixedFloppyDrives) {
+        // The drive count is part of the machine's fixed DIP switch settings.
+        const count = base.floppyDrives.length || 1;
+        while (drives.length < count) drives.push(types[0]);
+        drives = drives.slice(0, count);
+    }
     settings.floppyDrives = drives;
 
     const media = {};

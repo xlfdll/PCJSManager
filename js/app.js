@@ -327,7 +327,8 @@ function renderStorage(config, def) {
                 s.floppyDrives.length = count;
             })
         }, Array.from({ length: max }, (_, i) => h("option", { value: String(i + 1), selected: settings.floppyDrives.length === i + 1 }, String(i + 1))));
-        nodes.push(field("Number of drives", countSelect));
+        if (def.fixedFloppyDrives) countSelect.disabled = true;
+        nodes.push(field("Number of drives", countSelect, def.fixedFloppyDrives ? "Set by this machine's DIP switches." : undefined));
 
         const rows = settings.floppyDrives.map((type, i) => {
             const letter = DRIVE_LETTERS[i];

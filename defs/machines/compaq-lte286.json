@@ -1,0 +1,206 @@
+{
+  "id": "compaq-lte286",
+  "name": "COMPAQ LTE/286",
+  "vendor": "COMPAQ",
+  "year": 1989,
+  "family": "at",
+  "description": "COMPAQ's 1989 notebook: Intel 80286 at 12 MHz, a CGA-compatible display and one 3.5\" floppy drive. (PCjs does not emulate its hard disk yet.)",
+  "computerName": "COMPAQ LTE/286",
+  "chipsetModel": "deskpro386",
+  "busWidth": 24,
+  "maxFloppyDrives": 1,
+  "options": {
+    "bios": {
+      "label": "BIOS",
+      "default": "1989-09-07",
+      "choices": [
+        {
+          "value": "1989-09-07",
+          "label": "COMPAQ BIOS 09/07/89",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xf0000",
+              "size": "0x10000",
+              "alias": "0xff0000",
+              "file": "/machines/pcx86/compaq/lte286/rom/1989-09-07/1989-09-07.json5"
+            }
+          ]
+        },
+        {
+          "value": "1990-02-22",
+          "label": "COMPAQ BIOS 02/22/90",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xf0000",
+              "size": "0x10000",
+              "alias": "0xff0000",
+              "file": "/machines/pcx86/compaq/lte286/rom/1990-02-22/1990-02-22.json5"
+            }
+          ]
+        }
+      ]
+    },
+    "cpu": {
+      "label": "CPU",
+      "default": "286-12",
+      "choices": [
+        {
+          "value": "286-12",
+          "label": "Intel 80286 @ 12 MHz",
+          "model": "80286",
+          "id": "cpu286",
+          "cycles": 12000000
+        }
+      ]
+    },
+    "speed": {
+      "label": "Speed",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "12 MHz (original)"
+        },
+        {
+          "value": 2,
+          "label": "2x"
+        },
+        {
+          "value": 4,
+          "label": "4x"
+        }
+      ]
+    },
+    "fpu": {
+      "label": "Math coprocessor",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "80287",
+          "label": "Intel 80287",
+          "model": "80287",
+          "id": "fpu287"
+        }
+      ]
+    },
+    "ram": {
+      "label": "Memory (KB)",
+      "default": 640,
+      "choices": [
+        640,
+        1024,
+        1664,
+        2688
+      ]
+    },
+    "video": {
+      "label": "Video adapter",
+      "default": "cga",
+      "choices": [
+        {
+          "value": "cga",
+          "label": "Built-in display (CGA)",
+          "monitor": "color",
+          "ref": "/machines/pcx86/ibm/video/cga/ibm-cga.xml"
+        }
+      ]
+    },
+    "keyboard": {
+      "label": "Keyboard controls",
+      "default": "softkeys",
+      "choices": [
+        {
+          "value": "softkeys",
+          "label": "On-screen keyboard (toggle with Keys)",
+          "ref": "/machines/pcx86/ibm/keyboard/us84-softkeys.xml"
+        },
+        {
+          "value": "functions",
+          "label": "Function key buttons",
+          "ref": "/machines/pcx86/ibm/keyboard/us84-buttons-functions.xml"
+        }
+      ]
+    },
+    "floppyType": {
+      "label": "Drive type",
+      "default": "1440",
+      "choices": [
+        {
+          "value": "1440",
+          "label": "3.5\" 1.44M (high density)",
+          "kb": 1440,
+          "formats": [
+            "PC720K",
+            "PC1440K"
+          ]
+        }
+      ]
+    },
+    "serial": {
+      "label": "Serial ports",
+      "ports": [
+        {
+          "value": "com1",
+          "label": "COM1 (3F8h)",
+          "adapter": 1,
+          "default": true
+        },
+        {
+          "value": "com2",
+          "label": "COM2 (2F8h)",
+          "adapter": 2,
+          "default": false
+        }
+      ]
+    },
+    "parallel": {
+      "label": "Parallel ports",
+      "ports": [
+        {
+          "value": "lpt1",
+          "label": "LPT1 (378h)",
+          "adapter": 2,
+          "default": true
+        }
+      ]
+    },
+    "mouse": {
+      "label": "Serial mouse",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "com1",
+          "label": "Microsoft mouse on COM1"
+        },
+        {
+          "value": "com2",
+          "label": "Microsoft mouse on COM2"
+        }
+      ]
+    }
+  },
+  "defaults": {
+    "floppyDrives": [
+      "1440"
+    ],
+    "media": {
+      "A": {
+        "type": "library",
+        "name": "COMPAQ MS-DOS 3.31D (720K Disk 1)"
+      }
+    },
+    "sound": true,
+    "autoStart": true,
+    "autoType": ""
+  }
+}

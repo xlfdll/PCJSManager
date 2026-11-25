@@ -14,7 +14,10 @@
     "machines/ibm-5160.json",
     "machines/ibm-5170.json",
     "machines/compaq-portable.json",
-    "machines/compaq-deskpro386.json"
+    "machines/compaq-deskpro386.json",
+    "machines/att-6300.json",
+    "machines/cdp-mpc1600.json",
+    "machines/zenith-z150.json"
   ],
   "presets": [
     {
@@ -137,6 +140,28 @@
           }
         ]
       }
+    },
+    {
+      "id": "preset-att6300-640k",
+      "name": "AT&T 6300 - CGA, 640 KB",
+      "machine": "att-6300",
+      "settings": {}
+    },
+    {
+      "id": "preset-mpc1600-640k",
+      "name": "Columbia MPC 1600 - CGA, 640 KB",
+      "machine": "cdp-mpc1600",
+      "settings": {}
+    },
+    {
+      "id": "preset-z150-640k",
+      "name": "Zenith Z-150 - CGA, 640 KB",
+      "machine": "zenith-z150",
+      "settings": {}
     }
-  ]
+  ],
+  "@disabled": {
+    "machines/compaq-lte286.json": "Stops at BIOS error 304 (Keyboard or System Unit Error), also on pcjs.org; re-add once PCjs emulates it fully.",
+    "machines/progressive-pro386.json": "Hangs with the screen full of test characters; PCjs has no published page for this machine yet."
+  }
 }

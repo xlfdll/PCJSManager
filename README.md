@@ -45,6 +45,14 @@ Machines and presets:
 | IBM PC AT (5170) | `at` | EGA 1 MB with 20 MB hard disk; VGA 2 MB with Windows 3.1 |
 | COMPAQ Portable | `ibm5150` | 128 KB |
 | COMPAQ DeskPro 386 | `deskpro386` | VGA 4 MB with Windows/386; EGA 2 MB with a blank 47 MB hard disk |
+| AT&T 6300 | `fixed` | CGA, 640 KB |
+| Columbia Data Products MPC 1600 | `fixed` | CGA, 640 KB |
+| Zenith Z-150 | `fixed` | CGA, 640 KB (press B at the monitor prompt to boot) |
+
+The `fixed` family uses the DIP switch settings that PCjs ships for machines whose switch layouts differ
+from IBM's, so their memory and drive count are fixed. Definitions for the COMPAQ LTE/286 and the
+Progressive Pro 386 are in `defs/machines/` but not listed in the catalog (see `@disabled` in
+`defs/catalog.json`): neither boots in PCjs 2.26 yet.
 
 ## Layout
 
@@ -102,7 +110,7 @@ On IIS, `web.config` adds the `.json5` MIME type that PCjs ROM files need. On ot
    `machine.xml` files. Choices can carry `roms` (added to the machine) and video/keyboard choices
    a `ref` to a PCjs component XML file (inlined into the machine).
 2. Add it to `machines` in `defs/catalog.json`, and optionally add a preset under `presets`.
-3. Pick a `family` (`ibm5150`, `ibm5160`, `at`, `deskpro386`); a machine whose switches, CMOS or
+3. Pick a `family` (`ibm5150`, `ibm5160`, `at`, `deskpro386`, `fixed`); a machine whose switches, CMOS or
    memory map differ from these needs a new entry in `FAMILIES` in `js/machinexml.js`. A hard disk
    controller is described by `hdc` (type, drive types, prepared images, and an optional controller ROM).
 4. Run the sync script again: it picks up every PCjs file the new definition references.
