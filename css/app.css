@@ -149,7 +149,9 @@ input[type="text"], input[type="search"], input[type="url"], select {
 }
 .banner.error { background: var(--error-bg); border-color: var(--danger); }
 
-.empty-state { padding: 64px 16px; color: var(--muted); text-align: center; }
+/* With nothing selected, the detail area fills the main area and centers its message. */
+.detail:has(> .empty-state) { max-width: none; flex: 1; display: flex; align-items: center; justify-content: center; }
+.empty-state { padding: 32px 16px 64px; max-width: 480px; color: var(--muted); text-align: center; }
 .empty-state h2 { color: var(--text); font-size: 18px; margin-bottom: 6px; }
 .empty-state p { margin: 0 0 16px; }
 
