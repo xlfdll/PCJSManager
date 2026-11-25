@@ -110,7 +110,9 @@
       "id": "preset-deskpro386-vga-4m-win386",
       "name": "COMPAQ DeskPro 386 - VGA, 4 MB, Windows/386",
       "machine": "compaq-deskpro386",
-      "settings": {}
+      "settings": {
+        "autoType": "$date\r$time\rCD WIN386\rWIN386\r"
+      }
     },
     {
       "id": "preset-deskpro386-ega-2m",
