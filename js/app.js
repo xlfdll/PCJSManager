@@ -580,6 +580,27 @@ function startMachine(config) {
     $("runFrame").focus();
 }
 
+/**
+ * Run bar hint next to the machine name. The machine page is same-origin, so its pointer lock
+ * (mouse capture, e.g. in Full Screen on EGA/VGA) can be watched from here.
+ */
+const RUN_HINT = "Click the screen to type · Esc releases a captured mouse";
+const RUN_HINT_LOCKED = "Mouse captured — press Esc to release";
+
+function updateRunHint() {
+    const hint = $("runHint");
+    let locked = false;
+    try { locked = !!$("runFrame").contentDocument?.pointerLockElement; } catch { /* not loaded yet */ }
+    hint.textContent = locked ? RUN_HINT_LOCKED : RUN_HINT;
+    hint.classList.toggle("active", locked);
+}
+
+function watchRunFrame() {
+    const doc = $("runFrame").contentDocument;
+    if (doc && doc.URL !== "about:blank") doc.addEventListener("pointerlockchange", updateRunHint);
+    updateRunHint();
+}
+
 /** Saves the default machine being tried as an editable copy; the running machine keeps going. */
 function keepTriedMachine() {
     const tried = state.running?.config;
@@ -1150,6 +1171,8 @@ function wireStaticUI() {
 
     $("btnStop").addEventListener("click", stopMachine);
     $("btnKeep").addEventListener("click", keepTriedMachine);
+    // The machine page reloads on Restart, so re-attach the mouse capture watcher on every load.
+    $("runFrame").addEventListener("load", watchRunFrame);
     $("btnSidebar").addEventListener("click", () => setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed")));
     let collapsed = false;
     try { collapsed = localStorage.getItem(SIDEBAR_KEY) === "1"; } catch { /* storage unavailable */ }

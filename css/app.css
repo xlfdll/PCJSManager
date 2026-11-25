@@ -222,7 +222,7 @@ input[type="text"], input[type="search"], input[type="url"], select {
   background: var(--panel); border-bottom: 1px solid var(--border);
 }
 .run-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-.run-title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-title { font-weight: 600; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #runFrame { flex: 1; width: 100%; border: 0; background: var(--bg); }
 body.running .content { overflow: hidden; }
 
@@ -464,3 +464,16 @@ body.sidebar-collapsed .sidebar { display: none; }
   .run-bar .actions .btn-group { flex: 2; }
   .run-bar .actions .btn-group .btn { flex: 1; }
 }
+
+/* ---------- Run bar hint ---------- */
+
+.run-hint {
+  flex: 1 1 auto; min-width: 0;
+  color: var(--muted); font-size: 12.5px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.run-hint::before { content: "·"; margin-right: 8px; }
+.run-hint.active { color: var(--accent); font-weight: 600; }
+/* Touch screens have no mouse to capture. */
+@media (hover: none), (pointer: coarse) { .run-hint { display: none; } }
+@media (max-width: 760px) { .run-hint { display: none; } }
