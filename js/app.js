@@ -603,7 +603,7 @@ function renderOptions(config) {
                 }), " PCjs debugger"),
                 h("p", { class: "hint" },
                     "Adds PCjs's debugger console under the screen: a command line (type ? for help), live CPU registers and flags, ",
-                    "and Run/Step/Reset. It uses PCjs's uncompiled build (3.6 MB, with extra checks), so the machine loads and runs a bit slower."))),
+                    "and Run/Step/Reset. It uses PCjs's uncompiled build, a larger download (3.6 MB instead of 0.5 MB); in testing it ran as fast as the normal build."))),
         autoTypeField(settings)
     ];
 }

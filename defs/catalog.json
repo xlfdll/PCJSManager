@@ -11,7 +11,7 @@
     "localDisks": "disks/index.json",
     "@localDisks": "Inventory written by scripts/sync-disks.ps1; mirrored disks load from this server instead of pcjs.org. Without the file, nothing changes.",
     "debugScript": "/machines/pcx86/releases/2.26/pcx86-uncompiled.js",
-    "@debugScript": "Uncompiled PCjs build with the debugger (DEBUG checks on, so slower); run.html loads it instead of the compiled script for machines with the Debugger setting.",
+    "@debugScript": "Uncompiled PCjs build with the debugger (larger download; measured as fast as the compiled build); run.html loads it instead of the compiled script for machines with the Debugger setting.",
     "debugPanels": {
       "8086": "/machines/pcx86/panel/wide.xml",
       "8088": "/machines/pcx86/panel/wide.xml",
