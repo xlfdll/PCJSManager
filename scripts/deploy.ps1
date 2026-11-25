@@ -27,7 +27,7 @@ if ($Sync -or -not (Test-Path -LiteralPath (Join-Path $root 'pcjs'))) {
     if ($LASTEXITCODE) { throw "sync-pcjs.ps1 failed." }
 }
 
-$excludeDirs = @((Join-Path $root '.git'), (Join-Path $root 'scripts'))
+$excludeDirs = @((Join-Path $root '.git'), (Join-Path $root 'scripts'), (Join-Path $root 'pcjs-patches'))
 $excludeFiles = @('README.md', '.gitignore', '.gitattributes')
 
 & robocopy $root $Target /MIR /XD $excludeDirs /XF $excludeFiles /R:2 /W:2 /NFL /NDL /NP /NJH

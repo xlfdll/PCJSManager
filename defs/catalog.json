@@ -10,7 +10,11 @@
     "diskServer": "/disks/diskettes"
   },
   "machines": [
-    "machines/ibm-5150.json"
+    "machines/ibm-5150.json",
+    "machines/ibm-5160.json",
+    "machines/ibm-5170.json",
+    "machines/compaq-portable.json",
+    "machines/compaq-deskpro386.json"
   ],
   "presets": [
     {
@@ -21,6 +25,117 @@
         "bios": "rev1",
         "ram": 64,
         "video": "mda"
+      }
+    },
+    {
+      "id": "preset-ibm5150-cga-64k",
+      "name": "IBM PC 5150 - CGA, 64 KB",
+      "machine": "ibm-5150",
+      "settings": {
+        "bios": "rev1",
+        "ram": 64,
+        "video": "cga"
+      }
+    },
+    {
+      "id": "preset-ibm5160-cga-640k",
+      "name": "IBM PC XT 5160 - CGA, 640 KB, 10 MB hard disk",
+      "machine": "ibm-5160",
+      "settings": {
+        "video": "cga",
+        "ram": 640
+      }
+    },
+    {
+      "id": "preset-ibm5160-ega-640k",
+      "name": "IBM PC XT 5160 - EGA, 640 KB, 10 MB hard disk",
+      "machine": "ibm-5160",
+      "settings": {
+        "video": "ega",
+        "ram": 640
+      }
+    },
+    {
+      "id": "preset-ibm5170-ega-1m",
+      "name": "IBM PC AT 5170 - EGA, 1 MB, 20 MB hard disk",
+      "machine": "ibm-5170",
+      "settings": {
+        "video": "ega",
+        "ram": 1024
+      }
+    },
+    {
+      "id": "preset-ibm5170-vga-2m-win310",
+      "name": "IBM PC AT 5170 - VGA, 2 MB, Windows 3.1",
+      "machine": "ibm-5170",
+      "settings": {
+        "video": "vga",
+        "ram": 2048,
+        "floppyDrives": [
+          "1440",
+          "1200"
+        ],
+        "media": {
+          "A": {
+            "type": "none"
+          },
+          "B": {
+            "type": "none"
+          }
+        },
+        "hardDisks": [
+          {
+            "driveType": 2,
+            "media": {
+              "type": "library",
+              "name": "PC DOS 3.30 with Windows 3.10 (VGA)",
+              "path": "/harddisks/pcx86/20mb/PCDOS330-WIN310-VGA.json"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "preset-compaq-portable-128k",
+      "name": "COMPAQ Portable - 128 KB",
+      "machine": "compaq-portable",
+      "settings": {}
+    },
+    {
+      "id": "preset-deskpro386-vga-4m-win386",
+      "name": "COMPAQ DeskPro 386 - VGA, 4 MB, Windows/386",
+      "machine": "compaq-deskpro386",
+      "settings": {}
+    },
+    {
+      "id": "preset-deskpro386-ega-2m",
+      "name": "COMPAQ DeskPro 386 - EGA, 2 MB, 47 MB hard disk",
+      "machine": "compaq-deskpro386",
+      "settings": {
+        "bios": "1988-01-28",
+        "video": "ega",
+        "ram": 2048,
+        "floppyDrives": [
+          "1440",
+          "1200"
+        ],
+        "media": {
+          "A": {
+            "type": "library",
+            "name": "COMPAQ MS-DOS 3.31D (720K Disk 1)"
+          },
+          "B": {
+            "type": "none"
+          }
+        },
+        "hardDisks": [
+          {
+            "driveType": 5,
+            "media": {
+              "type": "none"
+            }
+          }
+        ]
       }
     }
   ]

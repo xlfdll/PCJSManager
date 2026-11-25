@@ -1,0 +1,224 @@
+{
+  "id": "compaq-portable",
+  "name": "COMPAQ Portable",
+  "vendor": "COMPAQ",
+  "year": 1983,
+  "family": "ibm5150",
+  "description": "COMPAQ's first PC, a 28-pound IBM PC compatible: Intel 8088 at 4.77 MHz, a built-in 9\" display driven by a CGA-compatible adapter with sharp MDA-style text, and 5.25\" floppy drives.",
+  "computerName": "COMPAQ Portable",
+  "chipsetModel": "5150",
+  "maxFloppyDrives": 2,
+  "options": {
+    "bios": {
+      "label": "BIOS",
+      "default": "revb",
+      "choices": [
+        {
+          "value": "revb",
+          "label": "COMPAQ BIOS 100518-001 (Rev B)",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xfe000",
+              "size": "0x2000",
+              "file": "/machines/pcx86/compaq/portable/rom/bios/100518-001-REVB.json"
+            }
+          ]
+        },
+        {
+          "value": "revc",
+          "label": "COMPAQ BIOS 100666-001 (Rev C)",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xfe000",
+              "size": "0x2000",
+              "file": "/machines/pcx86/compaq/portable/rom/bios/100666-001-REVC.json"
+            }
+          ]
+        }
+      ]
+    },
+    "cpu": {
+      "label": "CPU",
+      "default": "8088",
+      "choices": [
+        {
+          "value": "8088",
+          "label": "Intel 8088 @ 4.77 MHz",
+          "model": "8088",
+          "id": "cpu8088"
+        }
+      ]
+    },
+    "speed": {
+      "label": "Speed",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "4.77 MHz (original)"
+        },
+        {
+          "value": 2,
+          "label": "9.54 MHz (2x)"
+        },
+        {
+          "value": 4,
+          "label": "19.08 MHz (4x)"
+        }
+      ]
+    },
+    "fpu": {
+      "label": "Math coprocessor",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "8087",
+          "label": "Intel 8087",
+          "model": "8087",
+          "id": "fpu8087"
+        }
+      ]
+    },
+    "ram": {
+      "label": "Memory (KB)",
+      "default": 128,
+      "choices": [
+        128,
+        192,
+        256,
+        320,
+        384,
+        448,
+        512,
+        544
+      ]
+    },
+    "video": {
+      "label": "Video adapter",
+      "default": "vdu",
+      "choices": [
+        {
+          "value": "vdu",
+          "label": "COMPAQ built-in display (CGA-compatible)",
+          "monitor": "color",
+          "ref": "/machines/pcx86/compaq/video/vdu/compaq-vdu.xml"
+        }
+      ]
+    },
+    "keyboard": {
+      "label": "Keyboard controls",
+      "default": "softkeys",
+      "choices": [
+        {
+          "value": "softkeys",
+          "label": "On-screen keyboard (toggle with Keys; phone layout on phones)",
+          "ref": "/machines/pcx86/ibm/keyboard/us83-softkeys.xml"
+        },
+        {
+          "value": "minimal",
+          "label": "Minimal buttons (Esc, F1, F10)",
+          "ref": "/machines/pcx86/ibm/keyboard/us83-buttons-minimal.xml"
+        }
+      ]
+    },
+    "floppyType": {
+      "label": "Drive type",
+      "default": "ds",
+      "choices": [
+        {
+          "value": "ds",
+          "label": "5.25\" 320/360K (double-sided)",
+          "heads": 2,
+          "kb": 360,
+          "formats": [
+            "PC160K",
+            "PC180K",
+            "PC320K",
+            "PC360K"
+          ]
+        },
+        {
+          "value": "ss",
+          "label": "5.25\" 160/180K (single-sided)",
+          "heads": 1,
+          "kb": 180,
+          "formats": [
+            "PC160K",
+            "PC180K"
+          ]
+        }
+      ]
+    },
+    "serial": {
+      "label": "Serial ports",
+      "ports": [
+        {
+          "value": "com1",
+          "label": "COM1 (3F8h)",
+          "adapter": 1,
+          "default": true
+        },
+        {
+          "value": "com2",
+          "label": "COM2 (2F8h)",
+          "adapter": 2,
+          "default": false
+        }
+      ]
+    },
+    "parallel": {
+      "label": "Parallel ports",
+      "ports": [
+        {
+          "value": "lpt1",
+          "label": "LPT1 (3BCh)",
+          "adapter": 1,
+          "default": true
+        }
+      ]
+    },
+    "mouse": {
+      "label": "Serial mouse",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "com1",
+          "label": "Microsoft mouse on COM1"
+        },
+        {
+          "value": "com2",
+          "label": "Microsoft mouse on COM2"
+        }
+      ]
+    }
+  },
+  "ramTest": false,
+  "defaults": {
+    "floppyDrives": [
+      "ds",
+      "ds"
+    ],
+    "media": {
+      "A": {
+        "type": "library",
+        "name": "COMPAQ MS-DOS 1.10 Rev B"
+      },
+      "B": {
+        "type": "none"
+      }
+    },
+    "sound": true,
+    "autoStart": true,
+    "autoType": ""
+  }
+}

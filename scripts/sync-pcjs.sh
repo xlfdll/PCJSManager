@@ -68,15 +68,28 @@ while (( i < ${#queue[@]} )); do
     fi
 done
 
+# Overlay fixed copies of PCjs files (pcjs-patches/ mirrors PCjs paths).
+patches="$root/pcjs-patches"
+patched=0
+if [[ -d "$patches" ]]; then
+    while IFS= read -r -d '' file; do
+        rel="${file#"$patches"/}"
+        mkdir -p "$(dirname "$dest/$rel")"
+        cp -- "$file" "$dest/$rel"
+        patched=$((patched + 1))
+    done < <(find "$patches" -type f ! -name 'README.md' -print0)
+fi
+
 commit="$(git -C "$repo" rev-parse --short HEAD 2>/dev/null || true)"
 {
     echo "Source:  $repo"
     echo "Commit:  $commit"
     echo "Synced:  $(date '+%Y-%m-%d %H:%M:%S')"
     echo "Files:   $count"
+    echo "Patched: $patched (from pcjs-patches)"
 } > "$dest/SYNCED-FROM.txt"
 
-awk -v n="$count" -v b="$bytes" -v d="$dest" 'BEGIN { printf "Copied %d PCjs files (%.1f MB) into %s\n", n, b / 1048576, d }'
+awk -v n="$count" -v b="$bytes" -v d="$dest" -v p="$patched" 'BEGIN { printf "Copied %d PCjs files (%.1f MB) into %s; applied %d patched file(s)\n", n, b / 1048576, d, p }'
 
 if (( ${#missing[@]} )); then
     echo "warning: these referenced files were not found in the PCjs repository:" >&2

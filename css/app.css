@@ -282,13 +282,26 @@ dialog .field { grid-template-columns: 110px minmax(0, 1fr); }
 .toast.error { border-left-color: var(--danger); }
 .toast.leaving { opacity: 0; transform: translateY(6px); }
 
-/* ---------- Narrow screens ---------- */
+/* ---------- Narrow screens (phones) ---------- */
+
+/* Avoid the 300 ms double-tap delay and accidental double-tap zoom on touch screens. */
+button, select, summary, .machine-item, .pick { touch-action: manipulation; }
 
 @media (max-width: 760px) {
-  .layout { flex-direction: column; }
-  .sidebar { width: auto; max-height: 38vh; border-right: 0; border-bottom: 1px solid var(--border); }
+  /* One page scroll instead of nested scroll areas. */
+  html, body { height: auto; }
+  body { display: block; min-height: 100dvh; }
+  .layout { display: block; }
+  .content { overflow: visible; }
+  .sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .machine-list { overflow: visible; }
   .brand-sub { display: none; }
+
+  /* iOS zooms into form fields with text smaller than 16px. */
+  input, select, textarea { font-size: 16px; }
+
   .detail { padding: 12px 16px 24px; }
+  .config-title-input { font-size: 18px; }
   .field { grid-template-columns: 1fr; }
   .field > label, .field > .label { padding-top: 0; }
   .tabpanel { padding: 12px; }
@@ -297,34 +310,16 @@ dialog .field { grid-template-columns: 110px minmax(0, 1fr); }
   .drives th, .drives td { border: 0; padding: 0; }
   .drives td { grid-column: 2; }
   .row-actions { text-align: left; }
-}
+  .menu-items { right: auto; left: 0; }
 
-/* ---------- Add machine dialog ---------- */
+  /* While a machine runs, give it the whole screen. */
+  body.running .appbar, body.running .sidebar { display: none; }
+  body.running .run { flex: none; height: 100dvh; }
+  .run-bar { padding: 8px 12px; }
+  .run-title { flex: 1 1 calc(100% - 24px); }
+  .run-bar .actions { width: 100%; }
+  .run-bar .actions .btn { flex: 1; justify-content: center; }
 
-#addSearch { max-width: none; }
-
-.add-list {
-  list-style: none; margin: 4px 0 0; padding: 0;
-  height: min(52vh, 440px); overflow: auto;
-  border: 1px solid var(--border); border-radius: var(--radius);
+  dialog, dialog.wide { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 14px; }
+  .add-list, .pick-list { height: min(56dvh, 440px); }
 }
-.add-group + .add-group { border-top: 1px solid var(--border); }
-.add-group-head {
-  position: sticky; top: 0; z-index: 1;
-  display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
-  padding: 7px 12px;
-  background: var(--panel-2);
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-.add-group-name { font-weight: 600; }
-.add-entries { list-style: none; margin: 0; padding: 0; }
-.add-entry {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 12px;
-}
-.add-entry + .add-entry { border-top: 1px solid var(--border); }
-.add-entry:hover { background: var(--accent-soft); }
-.add-entry-text { display: flex; flex-direction: column; min-width: 0; }
-.add-entry-actions { display: flex; gap: 6px; flex: none; }
-.add-none { padding: 12px; }

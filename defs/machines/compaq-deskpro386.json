@@ -1,0 +1,338 @@
+{
+  "id": "compaq-deskpro386",
+  "name": "COMPAQ DeskPro 386",
+  "vendor": "COMPAQ",
+  "year": 1986,
+  "family": "deskpro386",
+  "description": "The first 80386 PC, released before IBM's: Intel 80386 at 16 MHz, 32-bit memory, AT-compatible CMOS setup, high-density floppy drives and a COMPAQ hard disk controller.",
+  "computerName": "COMPAQ DeskPro 386",
+  "chipsetModel": "deskpro386",
+  "busWidth": 32,
+  "maxFloppyDrives": 2,
+  "options": {
+    "bios": {
+      "label": "BIOS",
+      "default": "1988-01-28",
+      "choices": [
+        {
+          "value": "1986-08-19",
+          "label": "COMPAQ BIOS 08/19/86 (5.25\" drives only)",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xf8000",
+              "size": "0x8000",
+              "alias": "[0xf0000,0xffff0000,0xffff8000]",
+              "file": "/machines/pcx86/compaq/deskpro386/rom/1986-08-19/1986-08-19.json5"
+            }
+          ]
+        },
+        {
+          "value": "1986-09-04",
+          "label": "COMPAQ BIOS 09/04/86 (5.25\" drives only)",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xf8000",
+              "size": "0x8000",
+              "alias": "[0xf0000,0xffff0000,0xffff8000]",
+              "file": "/machines/pcx86/compaq/deskpro386/rom/1986-09-04/1986-09-04-HI.json5"
+            }
+          ]
+        },
+        {
+          "value": "1988-01-28",
+          "label": "COMPAQ BIOS 01/28/88",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xf8000",
+              "size": "0x8000",
+              "alias": "[0xf0000,0xffff0000,0xffff8000]",
+              "file": "/machines/pcx86/compaq/deskpro386/rom/1988-01-28/1988-01-28.json5"
+            }
+          ]
+        }
+      ]
+    },
+    "cpu": {
+      "label": "CPU",
+      "default": "386-16",
+      "choices": [
+        {
+          "value": "386-16",
+          "label": "Intel 80386 @ 16 MHz",
+          "model": "80386",
+          "id": "cpu386"
+        }
+      ]
+    },
+    "speed": {
+      "label": "Speed",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Normal (1x)"
+        },
+        {
+          "value": 2,
+          "label": "2x"
+        }
+      ]
+    },
+    "fpu": {
+      "label": "Math coprocessor",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "80387",
+          "label": "Intel 80387",
+          "model": "80387",
+          "id": "fpu387"
+        },
+        {
+          "value": "80287",
+          "label": "Intel 80287",
+          "model": "80287",
+          "id": "fpu287"
+        }
+      ]
+    },
+    "ram": {
+      "label": "Memory (KB)",
+      "default": 4096,
+      "choices": [
+        1024,
+        2048,
+        3072,
+        4096,
+        6144,
+        8192
+      ]
+    },
+    "video": {
+      "label": "Video adapter",
+      "default": "vga",
+      "choices": [
+        {
+          "value": "cga",
+          "label": "IBM Color Graphics Adapter (CGA)",
+          "monitor": "color",
+          "ref": "/machines/pcx86/ibm/video/cga/ibm-cga.xml"
+        },
+        {
+          "value": "ega",
+          "label": "IBM Enhanced Graphics Adapter (EGA), 256 KB",
+          "monitor": "ega",
+          "ref": "/machines/pcx86/ibm/video/ega/1984-09-13/ibm-ega-5154-256k-autolockfs.xml"
+        },
+        {
+          "value": "vga",
+          "label": "IBM Video Graphics Array (VGA)",
+          "monitor": "vga",
+          "ref": "/machines/pcx86/ibm/video/vga/1986-10-27/ibm-vga-autolockfs.xml"
+        }
+      ]
+    },
+    "keyboard": {
+      "label": "Keyboard controls",
+      "default": "softkeys",
+      "choices": [
+        {
+          "value": "softkeys",
+          "label": "On-screen keyboard (toggle with Keys)",
+          "ref": "/machines/pcx86/ibm/keyboard/us84-softkeys.xml"
+        },
+        {
+          "value": "functions",
+          "label": "Function key buttons",
+          "ref": "/machines/pcx86/ibm/keyboard/us84-buttons-functions.xml"
+        }
+      ]
+    },
+    "floppyType": {
+      "label": "Drive type",
+      "default": "1440",
+      "choices": [
+        {
+          "value": "1440",
+          "label": "3.5\" 1.44M (high density, 1988 BIOS)",
+          "kb": 1440,
+          "formats": [
+            "PC720K",
+            "PC1440K"
+          ]
+        },
+        {
+          "value": "1200",
+          "label": "5.25\" 1.2M (high density)",
+          "kb": 1200,
+          "formats": [
+            "PC160K",
+            "PC180K",
+            "PC320K",
+            "PC360K",
+            "PC1200K"
+          ]
+        },
+        {
+          "value": "720",
+          "label": "3.5\" 720K (double density, 1988 BIOS)",
+          "kb": 720,
+          "formats": [
+            "PC720K"
+          ]
+        },
+        {
+          "value": "360",
+          "label": "5.25\" 360K (double density)",
+          "kb": 360,
+          "formats": [
+            "PC160K",
+            "PC180K",
+            "PC320K",
+            "PC360K"
+          ]
+        }
+      ]
+    },
+    "serial": {
+      "label": "Serial ports",
+      "ports": [
+        {
+          "value": "com1",
+          "label": "COM1 (3F8h)",
+          "adapter": 1,
+          "default": true
+        },
+        {
+          "value": "com2",
+          "label": "COM2 (2F8h)",
+          "adapter": 2,
+          "default": true
+        }
+      ]
+    },
+    "parallel": {
+      "label": "Parallel ports",
+      "ports": [
+        {
+          "value": "lpt1",
+          "label": "LPT1 (378h)",
+          "adapter": 2,
+          "default": true
+        }
+      ]
+    },
+    "mouse": {
+      "label": "Serial mouse",
+      "default": "com1",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "com1",
+          "label": "Microsoft mouse on COM1"
+        },
+        {
+          "value": "com2",
+          "label": "Microsoft mouse on COM2"
+        }
+      ]
+    }
+  },
+  "hdc": {
+    "type": "AT",
+    "id": "hdcAT",
+    "maxDrives": 2,
+    "driveTypes": [
+      {
+        "value": 5,
+        "label": "47 MB (type 5: 940 cyl, 6 heads)",
+        "mb": 47
+      },
+      {
+        "value": 2,
+        "label": "20 MB (type 2: 615 cyl, 4 heads)",
+        "mb": 20
+      },
+      {
+        "value": 1,
+        "label": "10 MB (type 1: 306 cyl, 4 heads)",
+        "mb": 10
+      },
+      {
+        "value": 3,
+        "label": "30 MB (type 3: 615 cyl, 6 heads)",
+        "mb": 30
+      },
+      {
+        "value": 4,
+        "label": "68 MB (type 4: 1023 cyl, 8 heads)",
+        "mb": 68
+      },
+      {
+        "value": 9,
+        "label": "112 MB (type 9: 900 cyl, 15 heads)",
+        "mb": 112
+      }
+    ],
+    "images": [
+      {
+        "name": "COMPAQ MS-DOS 3.10 with Windows/386 2.01 (VGA)",
+        "path": "/harddisks/pcx86/20mb/COMPAQ310-WIN386201-VGA.json",
+        "driveType": 2
+      },
+      {
+        "name": "PC DOS 3.30 (formatted, no other software)",
+        "path": "/harddisks/pcx86/20mb/PCDOS330-EMPTY.json",
+        "driveType": 2
+      },
+      {
+        "name": "PC DOS 3.30 with Windows 3.10 (VGA)",
+        "path": "/harddisks/pcx86/20mb/PCDOS330-WIN310-VGA.json",
+        "driveType": 2
+      },
+      {
+        "name": "PC DOS 3.20 with Windows 3.00 (EGA)",
+        "path": "/harddisks/pcx86/20mb/PCDOS320-WIN300-EGA.json",
+        "driveType": 2
+      }
+    ]
+  },
+  "ramTest": false,
+  "defaults": {
+    "floppyDrives": [
+      "1440",
+      "1200"
+    ],
+    "media": {
+      "A": {
+        "type": "none"
+      },
+      "B": {
+        "type": "none"
+      }
+    },
+    "hardDisks": [
+      {
+        "driveType": 2,
+        "media": {
+          "type": "library",
+          "name": "COMPAQ MS-DOS 3.10 with Windows/386 2.01 (VGA)",
+          "path": "/harddisks/pcx86/20mb/COMPAQ310-WIN386201-VGA.json"
+        }
+      }
+    ],
+    "sound": true,
+    "autoStart": true,
+    "autoType": ""
+  }
+}

@@ -3,7 +3,7 @@
 # Mirrors the site (app files + pcjs/) into a web server folder. Bash equivalent of deploy.ps1.
 #
 # Uses rsync --delete, so files in the target that are not part of the site are DELETED.
-# Repository-only files (.git, scripts, README.md, .gitignore, .gitattributes) are not deployed.
+# Repository-only files (.git, scripts, pcjs-patches, README.md, .gitignore, .gitattributes) are not deployed.
 # Runs sync-pcjs.sh first if pcjs/ does not exist yet (or when --sync is given); that needs
 # PCJS_REPO to point at a PCjs clone.
 #
@@ -41,7 +41,7 @@ fi
 
 mkdir -p -- "$target"
 rsync -a --delete \
-    --exclude=/.git --exclude=/scripts \
+    --exclude=/.git --exclude=/scripts --exclude=/pcjs-patches \
     --exclude=/README.md --exclude=/.gitignore --exclude=/.gitattributes \
     "$root/" "$target/"
 

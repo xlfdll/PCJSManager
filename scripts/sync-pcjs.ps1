@@ -67,16 +67,30 @@ while ($queue.Count -gt 0) {
     }
 }
 
+# Overlay fixed copies of PCjs files (pcjs-patches\ mirrors PCjs paths).
+$patches = Join-Path $root 'pcjs-patches'
+$patched = 0
+if (Test-Path -LiteralPath $patches) {
+    Get-ChildItem -LiteralPath $patches -Recurse -File | Where-Object { $_.Name -ne 'README.md' } | ForEach-Object {
+        $relative = $_.FullName.Substring($patches.Length + 1)
+        $target = Join-Path $destination $relative
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+        $patched++
+    }
+}
+
 $commit = ''
 try { $commit = (& git -C $PcjsRepo rev-parse --short HEAD 2>$null) } catch { }
 Set-Content -LiteralPath (Join-Path $destination 'SYNCED-FROM.txt') -Encoding UTF8 -Value @(
     "Source:  $PcjsRepo",
     "Commit:  $commit",
     "Synced:  $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))",
-    "Files:   $copied"
+    "Files:   $copied",
+    "Patched: $patched (from pcjs-patches)"
 )
 
-Write-Host ("Copied {0} PCjs files ({1:N1} MB) into {2}" -f $copied, ($bytes / 1MB), $destination)
+Write-Host ("Copied {0} PCjs files ({1:N1} MB) into {2}; applied {3} patched file(s)" -f $copied, ($bytes / 1MB), $destination, $patched)
 if ($missing.Count -gt 0) {
     Write-Warning "These referenced files were not found in the PCjs repository:"
     $missing | ForEach-Object { Write-Warning "  $_" }

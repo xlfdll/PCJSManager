@@ -79,10 +79,16 @@ export function formatKB(format) {
     return match ? +match[1] : 0;
 }
 
-/** True if a library diskette fits a drive that holds at most maxKB. */
-export function fitsDrive(diskette, maxKB) {
+/**
+ * True if a library diskette fits a floppy drive type ({formats, kb} from the machine definition).
+ * Diskettes with an unknown format are always offered.
+ */
+export function fitsDrive(diskette, driveType) {
+    if (!driveType) return true;
     const kb = formatKB(diskette.format);
-    return !maxKB || !kb || kb <= maxKB;
+    if (!kb) return true;
+    if (Array.isArray(driveType.formats)) return driveType.formats.includes(diskette.format.toUpperCase());
+    return !driveType.kb || kb <= driveType.kb;
 }
 
 /* ---------- Local images (IndexedDB) ---------- */
@@ -118,8 +124,11 @@ async function withStore(mode, action) {
     }
 }
 
-/** Largest local image accepted (floppy images only; 2.88 MB is the largest PC floppy format). */
-export const MAX_LOCAL_IMAGE = 2949120;
+/** Largest PC floppy image (2.88 MB); larger local images are offered for hard disks only. */
+export const MAX_FLOPPY_IMAGE = 2949120;
+
+/** Largest local image accepted. PCjs keeps a whole disk image in memory, so keep this modest. */
+export const MAX_LOCAL_IMAGE = 256 * 1024 * 1024;
 
 /** Lists stored images (metadata only). */
 export async function listLocalImages() {
@@ -132,7 +141,7 @@ export async function listLocalImages() {
 /** Stores a File as a local image and returns its metadata. */
 export async function addLocalImage(file) {
     if (file.size > MAX_LOCAL_IMAGE) {
-        throw new Error(`${file.name} is ${Math.round(file.size / 1024)} KB; local images are limited to floppy sizes (2880 KB).`);
+        throw new Error(`${file.name} is ${Math.round(file.size / 1024 / 1024)} MB; local images are limited to ${MAX_LOCAL_IMAGE / 1024 / 1024} MB.`);
     }
     const record = {
         id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),

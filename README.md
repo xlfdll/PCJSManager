@@ -12,12 +12,16 @@ folder by a sync script.
 - **Machines**: the sidebar lists your saved machines (stored in the browser's localStorage); changes are
   saved automatically. *+ Add* opens a searchable list of the default machines (catalog presets, grouped
   by machine type): *Add* saves an editable copy, *Try* runs a default without saving it.
-- **Hardware settings**: BIOS, ROM BASIC, CPU speed, 8087 coprocessor, memory, video adapter, keyboard
-  controls, serial mouse, floppy drives (count and type), serial/parallel ports, sound, auto-start and
-  keys typed at startup. DIP switches are derived from these settings.
+- **Hardware settings**: BIOS, ROM BASIC, CPU and speed, math coprocessor, memory, video adapter,
+  keyboard controls, serial mouse, floppy drives (count and type), hard disks (count and drive type),
+  serial/parallel ports, sound, auto-start and keys typed at startup. DIP switches (PC, XT) and CMOS
+  settings (AT, DeskPro) are derived from these settings.
 - **Disk images** per drive:
-  - the PCjs diskette library (about 1,500 disks; downloaded from diskettes.pcjs.org at startup),
-  - local floppy images uploaded into the browser (IndexedDB; never sent to the server),
+  - floppies: the PCjs diskette library (about 1,500 disks, filtered to the formats the drive accepts;
+    downloaded from diskettes.pcjs.org at startup),
+  - hard disks: a blank (unformatted) disk or prepared PCjs images (downloaded from harddisks.pcjs.org),
+  - your own images uploaded into the browser (IndexedDB; never sent to the server; up to 256 MB, so
+    hard disk images saved from a machine can be uploaded again),
   - any URL (raw `.img` or PCjs `.json` image; other servers must allow CORS).
 - **Import / export**: download one configuration or all of them as JSON, and import them again
   (imports never overwrite existing machines).
@@ -25,7 +29,18 @@ folder by a sync script.
 - Machines run in an embedded view (*Stop*, *Restart*, *New tab*) or in their own tab via
   `run.html#config=...`.
 
-Currently defined: **IBM PC (5150)** with MDA, 64 KB (the default) and its BIOS/memory/drive variants.
+- **Phones**: the layout adapts to small screens (tested at iPhone size); PCjs switches its on-screen
+  keyboard to a phone layout by itself on phones.
+
+Machines and presets:
+
+| Machine | Family | Presets |
+|---|---|---|
+| IBM PC (5150) | `ibm5150` | MDA 64 KB, CGA 64 KB |
+| IBM PC XT (5160) | `ibm5160` | CGA or EGA, 640 KB, 10 MB hard disk |
+| IBM PC AT (5170) | `at` | EGA 1 MB with 20 MB hard disk; VGA 2 MB with Windows 3.1 |
+| COMPAQ Portable | `ibm5150` | 128 KB |
+| COMPAQ DeskPro 386 | `deskpro386` | VGA 4 MB with Windows/386; EGA 2 MB with a blank 47 MB hard disk |
 
 ## Layout
 
@@ -41,13 +56,15 @@ js/
   disks.js          PCjs diskette library + local images (IndexedDB)
   share.js          configuration <-> URL hash
   run.js            run.html logic
+css/theme.css       color tokens shared by both pages (light/dark)
 defs/
   catalog.json      PCjs runtime paths, machine definition list, built-in presets
   machines/*.json   machine definitions
 scripts/
   sync-pcjs.ps1 / sync-pcjs.sh   copy the needed PCjs files into pcjs/
   deploy.ps1 / deploy.sh         mirror the site into the web server folder
-web.config          IIS settings (.json5 MIME type, default document)
+web.config          IIS settings (.json5 MIME type, default document, revalidation)
+pcjs-patches/       fixed copies of PCjs files, overlaid onto pcjs/ by the sync scripts
 pcjs/               (gitignored) synced PCjs files
 ```
 
@@ -80,18 +97,22 @@ On IIS, `web.config` adds the `.json5` MIME type that PCjs ROM files need. On ot
    `machine.xml` files. Choices can carry `roms` (added to the machine) and video/keyboard choices
    a `ref` to a PCjs component XML file (inlined into the machine).
 2. Add it to `machines` in `defs/catalog.json`, and optionally add a preset under `presets`.
-3. If the machine needs a new `family` (DIP switch or chipset logic that differs from the IBM 5150),
-   add a function to `FAMILIES` in `js/machinexml.js`.
+3. Pick a `family` (`ibm5150`, `ibm5160`, `at`, `deskpro386`); a machine whose switches, CMOS or
+   memory map differ from these needs a new entry in `FAMILIES` in `js/machinexml.js`. A hard disk
+   controller is described by `hdc` (type, drive types, prepared images, and an optional controller ROM).
 4. Run the sync script again: it picks up every PCjs file the new definition references.
 
 Options that the UI does not place on a specific tab appear on the *Machine* tab.
 
 ## Notes
 
-- **Hard disks and CD-ROMs** are not configurable yet. The IBM 5150 has no hard disk controller.
-  PCjs reads CD-ROMs as pre-split chunk files from a server folder rather than from a single `.iso`
+- **CD-ROMs** are not configurable yet. PCjs reads CD-ROMs as pre-split chunk files from a server folder rather than from a single `.iso`
   file, so a local ISO would need a conversion step (or a service worker that serves the chunks from
   the file).
+- **Disk changes** made inside a running machine are lost when it stops; use the machine's Save
+  buttons to download a disk image and upload it under Local images.
+- **Fixing PCjs files**: put a corrected copy under `pcjs-patches/` at the same path as in PCjs; see
+  `pcjs-patches/README.md`.
 - PCjs uses XSLT to build the machine's controls. `xslt-polyfill.min.js` (from PCjs) covers browsers
   that have removed built-in XSLT support.
 - `run.html` loads PCjs with static `<script>` tags because PCjs starts machines from the page `load`

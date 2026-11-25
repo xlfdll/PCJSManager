@@ -4,10 +4,10 @@
 
 import { loadCatalog, choiceValue, choiceLabel, findChoice } from "./catalog.js";
 import {
-    DRIVE_LETTERS, configStore, createConfig, presetConfigs, normalizeSettings, defaultSettings,
+    DRIVE_LETTERS, HARD_DRIVE_LETTERS, configStore, createConfig, presetConfigs, normalizeSettings, defaultSettings,
     summarize, exportPayload, parseImport, downloadText, safeFileName
 } from "./settings.js";
-import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage } from "./disks.js";
+import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
 import { buildMachine, familySupported } from "./machinexml.js";
 import { encodeConfig } from "./share.js";
 
@@ -37,6 +37,14 @@ const state = {
 };
 
 const $ = id => document.getElementById(id);
+
+/** Phones: auto-focusing a text field would pop up the on-screen keyboard, so only do it with a mouse. */
+const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+const narrowScreen = window.matchMedia("(max-width: 760px)");
+
+function focusIfDesktop(element) {
+    if (finePointer.matches) element.focus();
+}
 
 /** Small DOM builder: h("div", {class: "x", onclick}, child, ...). */
 function h(tag, props = {}, ...children) {
@@ -82,9 +90,12 @@ function machineDef(config) {
 }
 
 function select(id) {
+    const changed = id !== state.selectedId;
     state.selectedId = id;
     try { localStorage.setItem(SELECTED_KEY, id); } catch { /* storage unavailable */ }
     render();
+    // On phones the settings are below the machine list; bring them into view.
+    if (changed && id && narrowScreen.matches) $("detailView").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function updateSettings(mutate) {
@@ -325,7 +336,7 @@ function renderStorage(config, def) {
                 h("td", {}, choiceSelect(def, "floppyType", type, value => updateSettings(s => { s.floppyDrives[i] = value; }))),
                 h("td", { class: "media-cell" }, mediaLabel(media)),
                 h("td", { class: "row-actions" },
-                    h("button", { type: "button", class: "btn small", onclick: () => openDiskDialog(letter) }, "Choose…"),
+                    h("button", { type: "button", class: "btn small", onclick: () => openDiskDialog({ kind: "floppy", letter }) }, "Choose…"),
                     h("button", {
                         type: "button", class: "btn small", disabled: media.type === "none",
                         onclick: () => updateSettings(s => { s.media[letter] = { type: "none" }; })
@@ -340,9 +351,47 @@ function renderStorage(config, def) {
     }
 
     nodes.push(h("h3", {}, "Hard disks"));
-    nodes.push(h("p", { class: "muted" }, def.hdc
-        ? "Hard disk settings are not available yet."
-        : "This machine has no hard disk controller."));
+    if (!def.hdc) {
+        nodes.push(h("p", { class: "muted" }, "This machine has no hard disk controller."));
+        return nodes;
+    }
+    const hdc = def.hdc;
+    const countSelect = h("select", {
+        onchange: event => updateSettings(s => {
+            const count = +event.target.value;
+            while (s.hardDisks.length < count) s.hardDisks.push({ driveType: hdc.driveTypes[0].value, media: { type: "none" } });
+            s.hardDisks.length = count;
+        })
+    }, Array.from({ length: (hdc.maxDrives || 1) + 1 }, (_, i) =>
+        h("option", { value: String(i), selected: settings.hardDisks.length === i }, i ? String(i) : "None")));
+    nodes.push(field("Number of hard disks", countSelect, `${hdc.type} hard disk controller.`));
+
+    if (settings.hardDisks.length) {
+        const rows = settings.hardDisks.map((disk, i) => {
+            const letter = HARD_DRIVE_LETTERS[i];
+            const typeSelect = h("select", {
+                "aria-label": `Drive ${letter}: type`,
+                onchange: event => updateSettings(s => { s.hardDisks[i].driveType = +event.target.value; })
+            }, hdc.driveTypes.map(t => h("option", { value: String(t.value), selected: t.value === disk.driveType }, t.label)));
+            return h("tr", {},
+                h("th", { scope: "row" }, `${letter}:`),
+                h("td", {}, typeSelect),
+                h("td", { class: "media-cell" }, disk.media.type === "none" ? [h("span", { class: "tag" }, "Blank"), " unformatted disk"] : mediaLabel(disk.media)),
+                h("td", { class: "row-actions" },
+                    h("button", { type: "button", class: "btn small", onclick: () => openDiskDialog({ kind: "hdd", index: i }) }, "Choose…"),
+                    h("button", {
+                        type: "button", class: "btn small", disabled: disk.media.type === "none",
+                        title: "Use a blank, unformatted disk (run FDISK and FORMAT in the machine)",
+                        onclick: () => updateSettings(s => { s.hardDisks[i].media = { type: "none" }; })
+                    }, "Blank")));
+        });
+        nodes.push(h("table", { class: "drives" },
+            h("thead", {}, h("tr", {}, h("th", {}, "Drive"), h("th", {}, "Type"), h("th", {}, "Disk image"), h("th", {}, h("span", { class: "sr-only" }, "Actions")))),
+            h("tbody", {}, rows)));
+        nodes.push(h("p", { class: "hint" },
+            "Changes made inside the machine are not kept after it stops. Use Save under the screen to download a hard disk image, ",
+            "then upload it under Local images to keep working with it. A disk image must match the drive type's size."));
+    }
     return nodes;
 }
 
@@ -491,7 +540,7 @@ function addEntries() {
 function openAddDialog() {
     $("addSearch").value = "";
     $("addDialog").showModal();
-    $("addSearch").focus();
+    focusIfDesktop($("addSearch"));
     renderAddList();
 }
 
@@ -529,19 +578,30 @@ function renderAddList() {
 
 /* ---------- Disk dialog ---------- */
 
-function driveInfo(letter) {
+/** Describes the drive the disk dialog is choosing for: {kind: "floppy", letter} or {kind: "hdd", index}. */
+function driveInfo(target = state.dialogDrive) {
     const config = currentConfig();
     const def = machineDef(config);
-    const index = DRIVE_LETTERS.indexOf(letter);
+    if (target.kind === "hdd") {
+        const disk = config.settings.hardDisks[target.index];
+        const type = def.hdc.driveTypes.find(t => t.value === disk?.driveType);
+        return { config, def, type, letter: HARD_DRIVE_LETTERS[target.index], label: type?.label || "" };
+    }
+    const index = DRIVE_LETTERS.indexOf(target.letter);
     const type = findChoice(def, "floppyType", config.settings.floppyDrives[index]);
-    return { config, def, type };
+    return { config, def, type, letter: target.letter, label: type ? choiceLabel(type) : "" };
 }
 
-async function openDiskDialog(letter) {
-    state.dialogDrive = letter;
-    const { type } = driveInfo(letter);
-    $("diskDialogTitle").textContent = `Disk for drive ${letter}:`;
-    $("diskDialogSub").textContent = type ? choiceLabel(type) : "";
+async function openDiskDialog(target) {
+    state.dialogDrive = target;
+    const { letter, label } = driveInfo(target);
+    const hdd = target.kind === "hdd";
+    $("diskDialogTitle").textContent = hdd ? `Hard disk ${letter}:` : `Disk for drive ${letter}:`;
+    $("diskDialogSub").textContent = label;
+    $("libraryTab").textContent = hdd ? "PCjs disk images" : "PCjs library";
+    $("libraryNote").textContent = hdd
+        ? "These prepared hard disk images are downloaded from harddisks.pcjs.org when the machine starts. Choosing one also sets the drive type it needs."
+        : "Library disks are downloaded from diskettes.pcjs.org when the machine starts.";
     $("diskSearch").value = "";
     $("diskURL").value = "";
     $("diskDialog").showModal();
@@ -557,18 +617,29 @@ function setDialogTab(tab) {
         button.setAttribute("aria-selected", active ? "true" : "false");
     }
     for (const pane of document.querySelectorAll("#diskDialog .dialog-pane")) pane.hidden = pane.dataset.pane !== tab;
-    if (tab === "library") $("diskSearch").focus();
-    if (tab === "url") $("diskURL").focus();
+    if (tab === "library") focusIfDesktop($("diskSearch"));
+    if (tab === "url") focusIfDesktop($("diskURL"));
 }
 
-function insertMedia(media) {
-    const letter = state.dialogDrive;
-    updateSettings(s => { s.media[letter] = media; });
+function insertMedia(media, driveType) {
+    const target = state.dialogDrive;
+    updateSettings(s => {
+        if (target.kind === "hdd") {
+            s.hardDisks[target.index].media = media;
+            if (driveType !== undefined) s.hardDisks[target.index].driveType = driveType;
+        } else {
+            s.media[target.letter] = media;
+        }
+    });
     $("diskDialog").close();
 }
 
 async function refreshLibrary() {
     const list = $("libraryList");
+    if (state.dialogDrive?.kind === "hdd") {
+        renderLibrary();
+        return;
+    }
     if (!state.library) {
         list.replaceChildren(h("li", { class: "muted" }, "Loading the PCjs diskette library…"));
         try {
@@ -581,11 +652,31 @@ async function refreshLibrary() {
     renderLibrary();
 }
 
-function renderLibrary() {
-    if (!state.library || !state.dialogDrive) return;
-    const { type } = driveInfo(state.dialogDrive);
+function renderHardDiskImages() {
+    const { def } = driveInfo();
     const terms = $("diskSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = state.library.filter(disk => fitsDrive(disk, type?.maxKB)
+    const images = (def.hdc.images || []).filter(image => terms.every(term => image.name.toLowerCase().includes(term)));
+    const items = images.map(image => {
+        const type = def.hdc.driveTypes.find(t => t.value === image.driveType);
+        return h("li", {},
+            h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "library", name: image.name, path: image.path }, image.driveType) },
+                h("span", {}, image.name),
+                type && h("span", { class: "tag" }, `${type.mb} MB`)));
+    });
+    $("libraryCount").textContent = `${images.length} prepared disk image${images.length === 1 ? "" : "s"} for this controller.`;
+    $("libraryList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No matching disk images.")]));
+}
+
+function renderLibrary() {
+    if (!state.dialogDrive) return;
+    if (state.dialogDrive.kind === "hdd") {
+        renderHardDiskImages();
+        return;
+    }
+    if (!state.library) return;
+    const { type } = driveInfo();
+    const terms = $("diskSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = state.library.filter(disk => fitsDrive(disk, type)
         && terms.every(term => disk.name.toLowerCase().includes(term) || disk.title.toLowerCase().includes(term)));
     const shown = matches.slice(0, LIBRARY_LIMIT);
     const items = shown.map(disk => h("li", {},
@@ -610,7 +701,11 @@ async function refreshLocalImages() {
 }
 
 function renderLocalImages() {
-    const items = state.localImages.map(image => h("li", { class: "local-row" },
+    const hdd = state.dialogDrive?.kind === "hdd";
+    // Floppy drives only list floppy-sized images; hard disks list everything.
+    const images = hdd ? state.localImages : state.localImages.filter(image => image.size <= MAX_FLOPPY_IMAGE);
+    const hiddenCount = state.localImages.length - images.length;
+    const items = images.map(image => h("li", { class: "local-row" },
         h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "local", id: image.id, name: image.name }) },
             h("span", {}, image.name), h("span", { class: "tag" }, formatSize(image.size))),
         h("button", {
@@ -622,7 +717,10 @@ function renderLocalImages() {
                 renderDetail();
             }
         }, "Delete")));
-    $("localList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No local images yet. Upload a floppy image (.img, .ima, .dsk, or a PCjs .json image).")]));
+    if (hiddenCount) items.push(h("li", { class: "muted" }, `${hiddenCount} larger image${hiddenCount === 1 ? " is" : "s are"} hidden here (hard disk sized).`));
+    $("localList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, hdd
+        ? "No local images yet. Upload a raw hard disk image (.img) whose size matches the drive type."
+        : "No local images yet. Upload a floppy image (.img, .ima, .dsk, or a PCjs .json image).")]));
 }
 
 async function uploadImages(files) {

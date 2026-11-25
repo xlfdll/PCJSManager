@@ -8,6 +8,7 @@
  *   - one key per "choices" option in the machine definition (bios, cpu, ram, video, ...)
  *   - one object per "ports" option (serial: {com1: true, com2: false}, ...)
  *   - floppyDrives: array of floppyType values, one per drive (its length is the drive count)
+ *   - hardDisks: [{ driveType, media: Media }] (media "none" = blank, unformatted disk)
  *   - media: { A: Media, B: Media }, where Media is one of
  *       { type: "none" }
  *       { type: "library", name, path? }   PCjs diskette library entry
@@ -19,6 +20,7 @@
 import { choiceValue, choiceLabel, findChoice } from "./catalog.js";
 
 export const DRIVE_LETTERS = ["A", "B", "C", "D"];
+export const HARD_DRIVE_LETTERS = ["C", "D"];
 const STORAGE_KEY = "xdpcjs.configs.v1";
 const FILE_FORMAT = "xdpcjs-config";
 const FILE_VERSION = 1;
@@ -45,6 +47,7 @@ export function defaultSettings(def) {
     return {
         floppyDrives: [],
         media: {},
+        hardDisks: [],
         sound: true,
         autoStart: true,
         autoType: "",
@@ -107,6 +110,18 @@ export function normalizeSettings(def, input = {}) {
     });
     settings.media = media;
 
+    // Hard disks: 0..hdc.maxDrives drives, each a valid drive type; media "none" means a blank disk.
+    if (def.hdc) {
+        const driveTypes = def.hdc.driveTypes.map(t => t.value);
+        const disks = Array.isArray(settings.hardDisks) ? settings.hardDisks : base.hardDisks;
+        settings.hardDisks = disks.slice(0, def.hdc.maxDrives || 1).map(disk => ({
+            driveType: driveTypes.includes(disk?.driveType) ? disk.driveType : driveTypes[0],
+            media: normalizeMedia(disk?.media)
+        }));
+    } else {
+        settings.hardDisks = [];
+    }
+
     // A mouse needs its serial port.
     if (settings.mouse && settings.mouse !== "none" && settings.serial && settings.serial[settings.mouse] === false) {
         settings.serial[settings.mouse] = true;
@@ -157,11 +172,13 @@ export function summarize(def, settings) {
     const video = findChoice(def, "video", settings.video);
     if (video) {
         const label = choiceLabel(video);
-        const short = label.match(/\(([^)]+)\)\s*$/);
+        const short = label.match(/\(([A-Z]{2,4})\)/) || label.match(/\(([^)]+)\)\s*$/);
         parts.push(short ? short[1] : label);
     }
     const drives = settings.floppyDrives?.length || 0;
     if (drives) parts.push(`${drives} floppy drive${drives > 1 ? "s" : ""}`);
+    const disks = (settings.hardDisks || []).map(disk => def.hdc?.driveTypes.find(t => t.value === disk.driveType)?.mb).filter(Boolean);
+    if (disks.length) parts.push(`${disks.join(" + ")} MB hard disk${disks.length > 1 ? "s" : ""}`);
     return parts.join(" · ");
 }
 

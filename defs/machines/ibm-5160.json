@@ -1,0 +1,327 @@
+{
+  "id": "ibm-5160",
+  "name": "IBM Personal Computer XT (5160)",
+  "vendor": "IBM",
+  "year": 1983,
+  "family": "ibm5160",
+  "description": "The IBM PC XT: Intel 8088 at 4.77 MHz, 64-256 KB on the motherboard (up to 640 KB with memory cards), 360K floppy drives and an optional XT hard disk controller.",
+  "computerName": "IBM PC XT",
+  "chipsetModel": "5160",
+  "maxFloppyDrives": 2,
+  "options": {
+    "bios": {
+      "label": "BIOS",
+      "default": "rev1",
+      "choices": [
+        {
+          "value": "rev0",
+          "label": "IBM PC XT BIOS 08/16/82 (Rev 0)",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xfe000",
+              "size": "0x2000",
+              "file": "/machines/pcx86/ibm/5160/rom/bios/1982-08-16/XTBIOS-REV0.json5"
+            }
+          ]
+        },
+        {
+          "value": "rev1",
+          "label": "IBM PC XT BIOS 11/08/82 (Rev 1)",
+          "roms": [
+            {
+              "id": "romBIOS",
+              "addr": "0xfe000",
+              "size": "0x2000",
+              "file": "/machines/pcx86/ibm/5160/rom/bios/1982-11-08/XTBIOS-REV1.json5"
+            }
+          ]
+        }
+      ]
+    },
+    "basic": {
+      "label": "ROM BASIC",
+      "default": "c110",
+      "choices": [
+        {
+          "value": "c110",
+          "label": "IBM Cassette BASIC C1.10",
+          "roms": [
+            {
+              "id": "romBASIC",
+              "addr": "0xf6000",
+              "size": "0x8000",
+              "file": "/machines/pcx86/ibm/5160/rom/basic/BASIC110.json5"
+            }
+          ]
+        },
+        {
+          "value": "none",
+          "label": "None",
+          "roms": []
+        }
+      ]
+    },
+    "cpu": {
+      "label": "CPU",
+      "default": "8088",
+      "choices": [
+        {
+          "value": "8088",
+          "label": "Intel 8088 @ 4.77 MHz",
+          "model": "8088",
+          "id": "cpu8088"
+        }
+      ]
+    },
+    "speed": {
+      "label": "Speed",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "4.77 MHz (original)"
+        },
+        {
+          "value": 2,
+          "label": "9.54 MHz (2x)"
+        },
+        {
+          "value": 4,
+          "label": "19.08 MHz (4x)"
+        },
+        {
+          "value": 8,
+          "label": "38.16 MHz (8x)"
+        }
+      ]
+    },
+    "fpu": {
+      "label": "Math coprocessor",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "8087",
+          "label": "Intel 8087",
+          "model": "8087",
+          "id": "fpu8087"
+        }
+      ]
+    },
+    "ram": {
+      "label": "Memory (KB)",
+      "default": 640,
+      "choices": [
+        64,
+        128,
+        192,
+        256,
+        320,
+        384,
+        448,
+        512,
+        576,
+        640
+      ]
+    },
+    "video": {
+      "label": "Video adapter",
+      "default": "cga",
+      "choices": [
+        {
+          "value": "mda",
+          "label": "IBM Monochrome Display Adapter (MDA)",
+          "monitor": "mono",
+          "ref": "/machines/pcx86/ibm/video/mda/ibm-mda.xml"
+        },
+        {
+          "value": "cga",
+          "label": "IBM Color Graphics Adapter (CGA)",
+          "monitor": "color",
+          "ref": "/machines/pcx86/ibm/video/cga/ibm-cga.xml"
+        },
+        {
+          "value": "ega",
+          "label": "IBM Enhanced Graphics Adapter (EGA), 256 KB",
+          "monitor": "ega",
+          "ref": "/machines/pcx86/ibm/video/ega/1984-09-13/ibm-ega-5154-256k-autolockfs.xml"
+        },
+        {
+          "value": "vga",
+          "label": "IBM Video Graphics Array (VGA)",
+          "monitor": "vga",
+          "ref": "/machines/pcx86/ibm/video/vga/1986-10-27/ibm-vga-autolockfs.xml"
+        }
+      ]
+    },
+    "keyboard": {
+      "label": "Keyboard controls",
+      "default": "softkeys",
+      "choices": [
+        {
+          "value": "softkeys",
+          "label": "On-screen keyboard (toggle with Keys; phone layout on phones)",
+          "ref": "/machines/pcx86/ibm/keyboard/us83-softkeys.xml"
+        },
+        {
+          "value": "minimal",
+          "label": "Minimal buttons (Esc, F1, F10)",
+          "ref": "/machines/pcx86/ibm/keyboard/us83-buttons-minimal.xml"
+        }
+      ]
+    },
+    "floppyType": {
+      "label": "Drive type",
+      "default": "ds",
+      "choices": [
+        {
+          "value": "ds",
+          "label": "5.25\" 360K (double-sided)",
+          "heads": 2,
+          "kb": 360,
+          "formats": [
+            "PC160K",
+            "PC180K",
+            "PC320K",
+            "PC360K"
+          ]
+        }
+      ]
+    },
+    "serial": {
+      "label": "Serial ports",
+      "ports": [
+        {
+          "value": "com1",
+          "label": "COM1 (3F8h)",
+          "adapter": 1,
+          "default": true
+        },
+        {
+          "value": "com2",
+          "label": "COM2 (2F8h)",
+          "adapter": 2,
+          "default": true
+        }
+      ]
+    },
+    "parallel": {
+      "label": "Parallel ports",
+      "ports": [
+        {
+          "value": "lpt1",
+          "label": "LPT1 (378h)",
+          "adapter": 2,
+          "default": true
+        }
+      ]
+    },
+    "mouse": {
+      "label": "Serial mouse",
+      "default": "com2",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "com1",
+          "label": "Microsoft mouse on COM1"
+        },
+        {
+          "value": "com2",
+          "label": "Microsoft mouse on COM2"
+        }
+      ]
+    }
+  },
+  "hdc": {
+    "type": "XT",
+    "id": "hdcXT",
+    "maxDrives": 2,
+    "rom": {
+      "id": "romHDC",
+      "addr": "0xc8000",
+      "size": "0x2000",
+      "file": "/machines/pcx86/ibm/5160/rom/hdc/IBM-XEBEC-1982.json5"
+    },
+    "driveTypes": [
+      {
+        "value": 3,
+        "label": "10 MB (type 3: 306 cyl, 4 heads)",
+        "mb": 10
+      },
+      {
+        "value": 0,
+        "label": "5 MB (type 0: 306 cyl, 2 heads)",
+        "mb": 5
+      },
+      {
+        "value": 2,
+        "label": "15 MB (type 2: 306 cyl, 6 heads)",
+        "mb": 15
+      },
+      {
+        "value": 1,
+        "label": "25 MB (type 1: 375 cyl, 8 heads)",
+        "mb": 25
+      }
+    ],
+    "images": [
+      {
+        "name": "PC DOS 2.00 (formatted, no other software)",
+        "path": "/harddisks/pcx86/10mb/PCDOS200-EMPTY.json",
+        "driveType": 3
+      },
+      {
+        "name": "PC DOS 2.00 with Windows 1.01 (CGA)",
+        "path": "/harddisks/pcx86/10mb/PCDOS200-WIN101-CGA.json",
+        "driveType": 3
+      },
+      {
+        "name": "PC DOS 2.00 with Windows 1.01 (EGA)",
+        "path": "/harddisks/pcx86/10mb/PCDOS200-WIN101-EGA.json",
+        "driveType": 3
+      },
+      {
+        "name": "MS-DOS 3.20 with software (C400)",
+        "path": "/harddisks/pcx86/10mb/MSDOS320-C400.json",
+        "driveType": 3
+      }
+    ]
+  },
+  "ramTest": false,
+  "defaults": {
+    "floppyDrives": [
+      "ds",
+      "ds"
+    ],
+    "media": {
+      "A": {
+        "type": "library",
+        "name": "PC DOS 2.00 (Disk 1)"
+      },
+      "B": {
+        "type": "library",
+        "name": "PC DOS 2.00 (Disk 2)"
+      }
+    },
+    "hardDisks": [
+      {
+        "driveType": 3,
+        "media": {
+          "type": "library",
+          "name": "PC DOS 2.00 (formatted, no other software)",
+          "path": "/harddisks/pcx86/10mb/PCDOS200-EMPTY.json"
+        }
+      }
+    ],
+    "sound": true,
+    "autoStart": true,
+    "autoType": "$date\r"
+  }
+}
