@@ -1,0 +1,50 @@
+/* Shared design tokens for the manager (index.html) and the machine page (run.html). */
+
+:root {
+  --bg: #eef0f3;
+  --panel: #ffffff;
+  --panel-2: #f6f7f9;
+  --border: #d5d9e0;
+  --text: #1d2330;
+  --muted: #5d6676;
+  --accent: #2f6fd6;
+  --accent-text: #ffffff;
+  --accent-soft: #e3ecfb;
+  --danger: #c23b3b;
+  --ok: #2e9d5b;
+  --led-off: #c9ced6;
+  --warn-bg: #fff5d9;
+  --warn-border: #e7c766;
+  --error-bg: #fde8e8;
+  --shadow: 0 1px 2px rgba(20, 30, 50, .08), 0 4px 16px rgba(20, 30, 50, .06);
+  --radius: 6px;
+  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181e;
+    --panel: #1d2129;
+    --panel-2: #242933;
+    --border: #343b48;
+    --text: #e4e8ef;
+    --muted: #98a2b3;
+    --accent: #5b93ec;
+    --accent-text: #0d1320;
+    --accent-soft: #23324c;
+    --danger: #ec6b6b;
+    --ok: #3cb371;
+    --led-off: #3a414d;
+    --warn-bg: #3a3220;
+    --warn-border: #7a6631;
+    --error-bg: #3d2222;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }

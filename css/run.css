@@ -1,25 +1,182 @@
+/*
+ * Machine page (run.html). Restyles the PCjs machine UI to match the manager.
+ *
+ * PCjs builds its controls from XML (components.xsl + components.css) and sets a few styles inline
+ * from code (chassis colors, LED and key states), which is why some rules below need !important
+ * or match on the inline style PCjs writes. PCjs's own files are left untouched.
+ */
+
 html, body { margin: 0; min-height: 100%; }
 
-[hidden] { display: none !important; }
-
 body {
-  background: #202329;
-  color: #e4e8ef;
-  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
 }
 
 #stage { padding: 16px; }
 
-/* PCjs draws its machine inside a light container; keep it readable on the dark page. */
-#stage .pcjs-machine, #stage > div { margin: 0 auto; }
-
-.machine-placeholder { text-align: center; padding: 48px 16px; color: #98a2b3; }
+.machine-placeholder { text-align: center; padding: 48px 16px; color: var(--muted); }
+.machine-placeholder .machine-warning { margin: 0; }
 
 .notice {
-  position: fixed; left: 16px; right: 16px; bottom: 16px;
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10;
   max-width: 720px; margin: 0 auto;
   padding: 10px 14px;
-  background: #3a3220; border: 1px solid #7a6631; border-radius: 6px;
+  background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius);
+  box-shadow: var(--shadow);
   white-space: pre-line;
 }
-.notice.error { background: #3d2222; border-color: #ec6b6b; }
+.notice.error { background: var(--error-bg); border-color: var(--danger); }
+
+/* ---------- Machine frame ---------- */
+
+.pcx86-machine { max-width: 1100px; }
+
+/* Machine name: shown in its own tab, hidden in the manager (its run bar shows the name). */
+.pcx86-machine > h3 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+html.embedded .pcx86-machine > h3 { display: none; }
+
+/* The chassis: PCjs sets border, radius and background inline. */
+.pcx86-machine > .pcjs-container {
+  background: var(--panel) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow);
+  color: var(--text);
+  padding: 4px 4px 0;
+}
+
+.pcx86-machine .pcjs-container { color: var(--text); }
+
+/* ---------- Display ---------- */
+
+.pcx86-video { padding: 8px 8px 10px !important; }
+
+.pcx86-video .pcjs-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 26px;
+  padding-bottom: 6px;
+}
+
+.pcjs-screen {
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* Lock lights (Caps / Num / Scroll). */
+.pcx86-machine .pcjs-label {
+  font: 12px/26px var(--font);
+  color: var(--muted);
+}
+.pcx86-machine .pcjs-led {
+  width: 9px;
+  height: 9px;
+  margin: 8px 0 0 6px;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--led-off) !important;
+}
+.pcx86-machine .pcjs-led[style*="background-color: rgb(0, 255, 0)"] {
+  background-color: var(--ok) !important;
+  box-shadow: 0 0 6px var(--ok);
+}
+
+/* ---------- Controls (drives, CPU, keyboard) ---------- */
+
+.pcx86-fdc, .pcx86-cpu, .pcx86-keyboard {
+  padding-bottom: 10px !important;
+  padding-left: 8px !important;
+}
+
+.pcx86-machine .pcjs-controls > .pcx86-control,
+.pcx86-machine .pcx86-keyboard .pcx86-control:not(.soft-keyboard):not(.soft-keyboard-mobile) > .pcx86-control {
+  margin-right: 6px;
+}
+
+.pcx86-machine button,
+.pcx86-machine select,
+.pcx86-machine input[type="submit"],
+.pcx86-machine input[type="file"]::file-selector-button {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 13px var(--font);
+  cursor: pointer;
+}
+.pcx86-machine select { padding: 0 6px; max-width: 260px; }
+.pcx86-machine button:hover,
+.pcx86-machine select:hover,
+.pcx86-machine input[type="submit"]:hover,
+.pcx86-machine input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
+.pcx86-machine button:focus-visible,
+.pcx86-machine select:focus-visible,
+.pcx86-machine input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.pcx86-machine input[type="file"] {
+  height: 30px;
+  color: var(--muted);
+  font: 12px var(--font);
+}
+.pcx86-machine input[type="file"]::file-selector-button { margin-right: 8px; }
+
+.pcx86-machine .pcjs-description {
+  font: 12px/30px var(--font);
+  color: var(--muted);
+}
+
+/* ---------- On-screen keyboard ---------- */
+
+.pcx86-machine .soft-keyboard,
+.pcx86-machine .soft-keyboard-mobile {
+  margin-top: 4px !important;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.pcx86-machine .pcjs-key {
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background-color: var(--panel) !important;
+  color: var(--text) !important;
+  font: 11px/32px var(--font);
+  box-shadow: 0 1px 0 var(--border);
+  cursor: pointer;
+}
+.pcx86-machine .pcjs-key:hover { border-color: var(--accent); }
+/* PCjs marks pressed/locked keys with an inline black background (released keys get black text). */
+.pcx86-machine .pcjs-key[style*="background-color: rgb(0, 0, 0)"] {
+  background-color: var(--accent) !important;
+  border-color: var(--accent);
+  color: var(--accent-text) !important;
+}
+
+/* ---------- Footer ---------- */
+
+/* "[Save Machine]" (savePC) writes a standalone page with PCjs's original /machines/... paths,
+   which don't exist on this server, so it is hidden. The PCjs credit stays. */
+.pcx86-machine .pcjs-reference { display: none; }
+
+.pcx86-machine .pcjs-copyright {
+  margin-top: 6px;
+  color: var(--muted);
+  font: 11.5px var(--font);
+}
+.pcx86-machine .pcjs-copyright a { color: var(--accent); }
+
+/* ---------- Full screen ---------- */
+
+.pcjs-screen:fullscreen, .pcx86-video-object:fullscreen { border-radius: 0; box-shadow: none; }

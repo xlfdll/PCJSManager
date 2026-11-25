@@ -12,6 +12,9 @@ import { decodeConfig } from "./share.js";
 
 const notice = document.getElementById("notice");
 
+// Inside the manager, the run bar already shows the machine name (see css/run.css).
+document.documentElement.classList.toggle("embedded", window.parent !== window);
+
 function showNotice(message, isError = false) {
     notice.textContent = message;
     notice.classList.toggle("error", isError);
