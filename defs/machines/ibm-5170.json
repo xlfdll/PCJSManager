@@ -18,21 +18,39 @@
           "value": "rev1",
           "label": "IBM PC AT BIOS 01/10/84 (Rev 1)",
           "roms": [
-            { "id": "romBIOS", "addr": "0xf0000", "size": "0x10000", "alias": "0xff0000", "file": "/machines/pcx86/ibm/5170/rom/bios/1984-01-10/ATBIOS-REV1.json5" }
+            {
+              "id": "romBIOS",
+              "addr": "0xf0000",
+              "size": "0x10000",
+              "alias": "0xff0000",
+              "file": "/machines/pcx86/ibm/5170/rom/bios/1984-01-10/ATBIOS-REV1.json5"
+            }
           ]
         },
         {
           "value": "rev2",
           "label": "IBM PC AT BIOS 06/10/85 (Rev 2)",
           "roms": [
-            { "id": "romBIOS", "addr": "0xf0000", "size": "0x10000", "alias": "0xff0000", "file": "/machines/pcx86/ibm/5170/rom/bios/1985-06-10/ATBIOS-REV2.json5" }
+            {
+              "id": "romBIOS",
+              "addr": "0xf0000",
+              "size": "0x10000",
+              "alias": "0xff0000",
+              "file": "/machines/pcx86/ibm/5170/rom/bios/1985-06-10/ATBIOS-REV2.json5"
+            }
           ]
         },
         {
           "value": "rev3",
           "label": "IBM PC AT BIOS 11/15/85 (Rev 3)",
           "roms": [
-            { "id": "romBIOS", "addr": "0xf0000", "size": "0x10000", "alias": "0xff0000", "file": "/machines/pcx86/ibm/5170/rom/bios/1985-11-15/ATBIOS-REV3.json5" }
+            {
+              "id": "romBIOS",
+              "addr": "0xf0000",
+              "size": "0x10000",
+              "alias": "0xff0000",
+              "file": "/machines/pcx86/ibm/5170/rom/bios/1985-11-15/ATBIOS-REV3.json5"
+            }
           ]
         }
       ]
@@ -41,80 +59,286 @@
       "label": "CPU",
       "default": "286-8",
       "choices": [
-        { "value": "286-6", "label": "Intel 80286 @ 6 MHz (original AT)", "model": "80286", "id": "cpu286", "cycles": 6000000 },
-        { "value": "286-8", "label": "Intel 80286 @ 8 MHz (AT model 339)", "model": "80286", "id": "cpu286", "cycles": 8000000 }
+        {
+          "value": "286-6",
+          "label": "Intel 80286 @ 6 MHz (original AT)",
+          "model": "80286",
+          "id": "cpu286",
+          "cycles": 6000000
+        },
+        {
+          "value": "286-8",
+          "label": "Intel 80286 @ 8 MHz (AT model 339)",
+          "model": "80286",
+          "id": "cpu286",
+          "cycles": 8000000
+        }
       ]
     },
     "speed": {
       "label": "Speed",
       "default": 1,
       "choices": [
-        { "value": 1, "label": "Normal (1x)" },
-        { "value": 2, "label": "2x" },
-        { "value": 4, "label": "4x" }
+        {
+          "value": 1,
+          "label": "Normal (1x)"
+        },
+        {
+          "value": 2,
+          "label": "2x"
+        },
+        {
+          "value": 4,
+          "label": "4x"
+        }
       ]
     },
     "fpu": {
       "label": "Math coprocessor",
       "default": "none",
       "choices": [
-        { "value": "none", "label": "None" },
-        { "value": "80287", "label": "Intel 80287", "model": "80287", "id": "fpu287" }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "80287",
+          "label": "Intel 80287",
+          "model": "80287",
+          "id": "fpu287"
+        }
       ]
     },
     "ram": {
       "label": "Memory (KB)",
       "default": 1024,
-      "choices": [512, 640, 1024, 1536, 2048, 3072, 4096, 6144, 8192]
+      "choices": [
+        512,
+        640,
+        1024,
+        1536,
+        2048,
+        3072,
+        4096,
+        6144,
+        8192
+      ]
     },
     "video": {
       "label": "Video adapter",
       "default": "ega",
       "choices": [
-        { "value": "mda", "label": "IBM Monochrome Display Adapter (MDA)", "monitor": "mono", "ref": "/machines/pcx86/ibm/video/mda/ibm-mda.xml" },
-        { "value": "cga", "label": "IBM Color Graphics Adapter (CGA)", "monitor": "color", "ref": "/machines/pcx86/ibm/video/cga/ibm-cga.xml" },
-        { "value": "ega", "label": "IBM Enhanced Graphics Adapter (EGA), 256 KB", "monitor": "ega", "ref": "/machines/pcx86/ibm/video/ega/1984-09-13/ibm-ega-5154-256k-autolockfs.xml" },
-        { "value": "vga", "label": "IBM Video Graphics Array (VGA)", "monitor": "vga", "ref": "/machines/pcx86/ibm/video/vga/1986-10-27/ibm-vga-autolockfs.xml" }
+        {
+          "value": "mda",
+          "label": "IBM Monochrome Display Adapter (MDA)",
+          "monitor": "mono",
+          "ref": "/machines/pcx86/ibm/video/mda/ibm-mda.xml"
+        },
+        {
+          "value": "cga",
+          "label": "IBM Color Graphics Adapter (CGA)",
+          "monitor": "color",
+          "ref": "/machines/pcx86/ibm/video/cga/ibm-cga.xml"
+        },
+        {
+          "value": "ega",
+          "label": "IBM Enhanced Graphics Adapter (EGA), 256 KB",
+          "monitor": "ega",
+          "ref": "/machines/pcx86/ibm/video/ega/1984-09-13/ibm-ega-5154-256k-autolockfs.xml"
+        },
+        {
+          "value": "vga",
+          "label": "IBM Video Graphics Array (VGA)",
+          "monitor": "vga",
+          "ref": "/machines/pcx86/ibm/video/vga/1986-10-27/ibm-vga-autolockfs.xml"
+        }
       ]
     },
     "keyboard": {
       "label": "Keyboard controls",
       "default": "softkeys",
       "choices": [
-        { "value": "softkeys", "label": "On-screen keyboard (toggle with Keys)", "ref": "/machines/pcx86/ibm/keyboard/us84-softkeys.xml" },
-        { "value": "functions", "label": "Function key buttons", "ref": "/machines/pcx86/ibm/keyboard/us84-buttons-functions.xml" }
+        {
+          "value": "softkeys",
+          "label": "On-screen keyboard (toggle with Keys)",
+          "ref": "/machines/pcx86/ibm/keyboard/us84-softkeys.xml"
+        },
+        {
+          "value": "functions",
+          "label": "Function key buttons",
+          "ref": "/machines/pcx86/ibm/keyboard/us84-buttons-functions.xml"
+        }
       ]
     },
     "floppyType": {
       "label": "Drive type",
       "default": "1200",
       "choices": [
-        { "value": "1200", "label": "5.25\" 1.2M (high density)", "kb": 1200, "formats": ["PC160K", "PC180K", "PC320K", "PC360K", "PC1200K"] },
-        { "value": "360", "label": "5.25\" 360K (double density)", "kb": 360, "formats": ["PC160K", "PC180K", "PC320K", "PC360K"] },
-        { "value": "1440", "label": "3.5\" 1.44M (Rev 3 BIOS)", "kb": 1440, "formats": ["PC720K", "PC1440K"] },
-        { "value": "720", "label": "3.5\" 720K (Rev 3 BIOS)", "kb": 720, "formats": ["PC720K"] }
+        {
+          "value": "1200",
+          "label": "5.25\" 1.2M (high density)",
+          "kb": 1200,
+          "formats": [
+            "PC160K",
+            "PC180K",
+            "PC320K",
+            "PC360K",
+            "PC1200K"
+          ]
+        },
+        {
+          "value": "360",
+          "label": "5.25\" 360K (double density)",
+          "kb": 360,
+          "formats": [
+            "PC160K",
+            "PC180K",
+            "PC320K",
+            "PC360K"
+          ]
+        },
+        {
+          "value": "1440",
+          "label": "3.5\" 1.44M (Rev 3 BIOS)",
+          "kb": 1440,
+          "formats": [
+            "PC720K",
+            "PC1440K"
+          ]
+        },
+        {
+          "value": "720",
+          "label": "3.5\" 720K (Rev 3 BIOS)",
+          "kb": 720,
+          "formats": [
+            "PC720K"
+          ]
+        }
       ]
     },
     "serial": {
       "label": "Serial ports",
       "ports": [
-        { "value": "com1", "label": "COM1 (3F8h)", "adapter": 1, "default": true },
-        { "value": "com2", "label": "COM2 (2F8h)", "adapter": 2, "default": true }
+        {
+          "value": "com1",
+          "label": "COM1 (3F8h)",
+          "adapter": 1,
+          "default": true
+        },
+        {
+          "value": "com2",
+          "label": "COM2 (2F8h)",
+          "adapter": 2,
+          "default": true
+        }
       ]
     },
     "parallel": {
       "label": "Parallel ports",
       "ports": [
-        { "value": "lpt1", "label": "LPT1 (378h)", "adapter": 2, "default": true }
+        {
+          "value": "lpt1",
+          "label": "LPT1 (378h)",
+          "adapter": 2,
+          "default": true
+        }
       ]
     },
     "mouse": {
       "label": "Serial mouse",
       "default": "com2",
       "choices": [
-        { "value": "none", "label": "None" },
-        { "value": "com1", "label": "Microsoft mouse on COM1" },
-        { "value": "com2", "label": "Microsoft mouse on COM2" }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "com1",
+          "label": "Microsoft mouse on COM1"
+        },
+        {
+          "value": "com2",
+          "label": "Microsoft mouse on COM2"
+        }
+      ]
+    },
+    "soundCard": {
+      "label": "Sound card",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None (PC speaker only)"
+        },
+        {
+          "value": "sb1",
+          "label": "Creative Sound Blaster 1.5",
+          "model": "sb1"
+        },
+        {
+          "value": "sb2",
+          "label": "Creative Sound Blaster 2.0",
+          "model": "sb2"
+        },
+        {
+          "value": "sbpro",
+          "label": "Creative Sound Blaster Pro",
+          "model": "sbpro"
+        }
+      ]
+    },
+    "soundPort": {
+      "label": "I/O port",
+      "default": "0x220",
+      "choices": [
+        {
+          "value": "0x220",
+          "label": "220h (standard)"
+        },
+        {
+          "value": "0x240",
+          "label": "240h"
+        }
+      ]
+    },
+    "soundIrq": {
+      "label": "IRQ",
+      "default": 7,
+      "choices": [
+        {
+          "value": 7,
+          "label": "IRQ 7 (standard)"
+        },
+        {
+          "value": 5,
+          "label": "IRQ 5"
+        },
+        {
+          "value": 3,
+          "label": "IRQ 3"
+        },
+        {
+          "value": 2,
+          "label": "IRQ 2"
+        }
+      ]
+    },
+    "soundDma": {
+      "label": "DMA channel",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "DMA 1 (standard)"
+        },
+        {
+          "value": 3,
+          "label": "DMA 3"
+        },
+        {
+          "value": 0,
+          "label": "DMA 0"
+        }
       ]
     }
   },
@@ -123,33 +347,114 @@
     "id": "hdcAT",
     "maxDrives": 2,
     "driveTypes": [
-      { "value": 2, "label": "20 MB (type 2: 615 cyl, 4 heads)", "mb": 20 },
-      { "value": 1, "label": "10 MB (type 1: 306 cyl, 4 heads)", "mb": 10 },
-      { "value": 3, "label": "30 MB (type 3: 615 cyl, 6 heads)", "mb": 30 },
-      { "value": 5, "label": "47 MB (type 5: 940 cyl, 6 heads)", "mb": 47 },
-      { "value": 4, "label": "62 MB (type 4: 940 cyl, 8 heads)", "mb": 62 }
+      {
+        "value": 2,
+        "label": "20 MB (type 2: 615 cyl, 4 heads)",
+        "mb": 20
+      },
+      {
+        "value": 1,
+        "label": "10 MB (type 1: 306 cyl, 4 heads)",
+        "mb": 10
+      },
+      {
+        "value": 3,
+        "label": "30 MB (type 3: 615 cyl, 6 heads)",
+        "mb": 30
+      },
+      {
+        "value": 5,
+        "label": "47 MB (type 5: 940 cyl, 6 heads)",
+        "mb": 47
+      },
+      {
+        "value": 4,
+        "label": "62 MB (type 4: 940 cyl, 8 heads)",
+        "mb": 62
+      }
     ],
     "images": [
-      { "name": "PC DOS 3.30 (formatted, no other software)", "path": "/harddisks/pcx86/20mb/PCDOS330-EMPTY.json", "driveType": 2 },
-      { "name": "PC DOS 3.20 with Windows 3.00 (EGA)", "path": "/harddisks/pcx86/20mb/PCDOS320-WIN300-EGA.json", "driveType": 2 },
-      { "name": "PC DOS 3.30 with Windows 3.10 (VGA)", "path": "/harddisks/pcx86/20mb/PCDOS330-WIN310-VGA.json", "driveType": 2 },
-      { "name": "IBM OS/2 1.0 (EGA)", "path": "/harddisks/pcx86/20mb/IBMOS210-EGA.json", "driveType": 2 },
-      { "name": "IBM OS/2 1.1 (VGA)", "path": "/harddisks/pcx86/20mb/IBMOS211-VGA.json", "driveType": 2 },
-      { "name": "MS-DOS 3.20 with software (C400)", "path": "/harddisks/pcx86/10mb/MSDOS320-C400.json", "driveType": 1 }
+      {
+        "name": "PC DOS 3.30 (formatted, no other software)",
+        "path": "/harddisks/pcx86/20mb/PCDOS330-EMPTY.json",
+        "driveType": 2
+      },
+      {
+        "name": "PC DOS 3.20 with Windows 3.00 (EGA)",
+        "path": "/harddisks/pcx86/20mb/PCDOS320-WIN300-EGA.json",
+        "driveType": 2
+      },
+      {
+        "name": "PC DOS 3.30 with Windows 3.10 (VGA)",
+        "path": "/harddisks/pcx86/20mb/PCDOS330-WIN310-VGA.json",
+        "driveType": 2
+      },
+      {
+        "name": "IBM OS/2 1.0 (EGA)",
+        "path": "/harddisks/pcx86/20mb/IBMOS210-EGA.json",
+        "driveType": 2
+      },
+      {
+        "name": "IBM OS/2 1.1 (VGA)",
+        "path": "/harddisks/pcx86/20mb/IBMOS211-VGA.json",
+        "driveType": 2
+      },
+      {
+        "name": "MS-DOS 3.20 with software (C400)",
+        "path": "/harddisks/pcx86/10mb/MSDOS320-C400.json",
+        "driveType": 1
+      }
     ]
   },
   "ramTest": false,
   "defaults": {
-    "floppyDrives": ["1200", "1200"],
+    "floppyDrives": [
+      "1200",
+      "1200"
+    ],
     "media": {
-      "A": { "type": "library", "name": "PC DOS 3.30 (Disk 1)" },
-      "B": { "type": "none" }
+      "A": {
+        "type": "library",
+        "name": "PC DOS 3.30 (Disk 1)"
+      },
+      "B": {
+        "type": "none"
+      }
     },
     "hardDisks": [
-      { "driveType": 2, "media": { "type": "library", "name": "PC DOS 3.30 (formatted, no other software)", "path": "/harddisks/pcx86/20mb/PCDOS330-EMPTY.json" } }
+      {
+        "driveType": 2,
+        "media": {
+          "type": "library",
+          "name": "PC DOS 3.30 (formatted, no other software)",
+          "path": "/harddisks/pcx86/20mb/PCDOS330-EMPTY.json"
+        }
+      }
     ],
     "sound": true,
     "autoStart": true,
     "autoType": ""
+  },
+  "cdrom": {
+    "type": "ATAPI",
+    "id": "cdrom",
+    "discs": [
+      {
+        "name": "Bookshelf for Windows (1991)",
+        "path": "/disks/cdroms/cds005/microsoft/reference/Bookshelf-Windows-1991/cdrom"
+      },
+      {
+        "name": "Pandora's Box (1999)",
+        "path": "/disks/cdroms/cds001/microsoft/games/Pandoras-Box/cdrom"
+      },
+      {
+        "name": "Programmer's Library 1.0 (1988)",
+        "path": "/disks/cdroms/cds002/microsoft/tools/MSPL10/cdrom"
+      },
+      {
+        "name": "The Way Things Work (1994)",
+        "path": "/disks/cdroms/cds002/others/misc/DKMMTWTW/cdrom"
+      }
+    ]
   }
 }

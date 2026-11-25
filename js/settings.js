@@ -9,6 +9,8 @@
  *   - one object per "ports" option (serial: {com1: true, com2: false}, ...)
  *   - floppyDrives: array of floppyType values, one per drive (its length is the drive count)
  *   - hardDisks: [{ driveType, media: Media }] (media "none" = blank, unformatted disk)
+ *   - cdrom: { enabled, media: Media } (media "none" = no disc), or null when the machine has no ATAPI
+ *   - soundCard, soundPort, soundIrq, soundDma: Sound Blaster (soundCard "none" = PC speaker only)
  *   - media: { A: Media, B: Media }, where Media is one of
  *       { type: "none" }
  *       { type: "library", name, path? }   PCjs diskette library entry
@@ -48,8 +50,10 @@ export function defaultSettings(def) {
         floppyDrives: [],
         media: {},
         hardDisks: [],
+        cdrom: { enabled: false, media: { type: "none" } },
         sound: true,
         autoStart: true,
+        rememberFloppies: true,
         autoType: "",
         ...settings,
         ...defaults
@@ -128,6 +132,11 @@ export function normalizeSettings(def, input = {}) {
         settings.hardDisks = [];
     }
 
+    // CD-ROM drive (AT-class machines with an ATAPI definition only).
+    settings.cdrom = def.cdrom
+        ? { enabled: !!settings.cdrom?.enabled, media: normalizeMedia(settings.cdrom?.media) }
+        : null;
+
     // A mouse needs its serial port.
     if (settings.mouse && settings.mouse !== "none" && settings.serial && settings.serial[settings.mouse] === false) {
         settings.serial[settings.mouse] = true;
@@ -135,6 +144,7 @@ export function normalizeSettings(def, input = {}) {
 
     settings.sound = !!settings.sound;
     settings.autoStart = !!settings.autoStart;
+    settings.rememberFloppies = settings.rememberFloppies !== false;
     settings.autoType = typeof settings.autoType === "string" ? settings.autoType : "";
     return settings;
 }
@@ -185,6 +195,9 @@ export function summarize(def, settings) {
     if (drives) parts.push(`${drives} floppy drive${drives > 1 ? "s" : ""}`);
     const disks = (settings.hardDisks || []).map(disk => def.hdc?.driveTypes.find(t => t.value === disk.driveType)?.mb).filter(Boolean);
     if (disks.length) parts.push(`${disks.join(" + ")} MB hard disk${disks.length > 1 ? "s" : ""}`);
+    if (settings.cdrom?.enabled) parts.push("CD-ROM");
+    const sound = findChoice(def, "soundCard", settings.soundCard);
+    if (sound?.model) parts.push(choiceLabel(sound).replace(/^Creative /, ""));
     return parts.join(" · ");
 }
 

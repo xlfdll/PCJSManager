@@ -24,6 +24,7 @@ const TABS = [
     { id: "display", label: "Display", keys: ["video"] },
     { id: "input", label: "Input", keys: ["keyboard", "mouse"] },
     { id: "storage", label: "Storage", keys: ["floppyType"] },
+    { id: "sound", label: "Sound", keys: ["soundCard", "soundPort", "soundIrq", "soundDma"] },
     { id: "ports", label: "Ports", keys: ["serial", "parallel"] },
     { id: "options", label: "Options", keys: [] }
 ];
@@ -328,6 +329,11 @@ function optionField(def, config, key) {
         }
         if (key === "mouse") hint = "The mouse's serial port is enabled automatically.";
         if (key === "video") hint = "The monitor type DIP switches are set to match the adapter.";
+        // Sound Blaster resources only matter when a card is installed.
+        if (/^sound(Port|Irq|Dma)$/.test(key) && settings.soundCard === "none") return null;
+        if (key === "soundCard") hint = "Software finds the card through the BLASTER setting (e.g. SET BLASTER=A220 I7 D1) or its own setup. The FM synthesizer is AdLib-compatible.";
+        if (key === "soundIrq" && def.hdc?.type === "XT") hint = "The XT hard disk controller uses IRQ 5 and DMA 3.";
+        if (key === "soundIrq" && settings.parallel?.lpt1 && settings.soundIrq === 7) hint = "LPT1 also uses IRQ 7. That's the usual Sound Blaster setup; pick IRQ 5 if a program prints while it plays sound.";
         const select = choiceSelect(def, key, settings[key], value => updateSettings(s => { s[key] = value; }), filter);
         return field(option.label || key, select, hint);
     }
@@ -421,6 +427,8 @@ function renderStorage(config, def) {
             "Disks can also be changed while the machine runs, using the drive controls under the screen. ",
             "Local images are stored in this browser only."));
     }
+
+    if (def.cdrom) nodes.push(...renderCdrom(config, def));
 
     nodes.push(h("h3", {}, "Hard disks"));
     if (!def.hdc) {
@@ -540,6 +548,36 @@ function autoTypeField(settings) {
                 "Edit either box; the other follows.")));
 }
 
+/** Storage tab: ATAPI CD-ROM drive and the disc in it at startup. */
+function renderCdrom(config, def) {
+    const cd = config.settings.cdrom || { enabled: false, media: { type: "none" } };
+    const nodes = [h("h3", {}, "CD-ROM drive")];
+    const enabled = h("label", { class: "check" },
+        h("input", {
+            type: "checkbox",
+            checked: cd.enabled,
+            onchange: event => updateSettings(s => { s.cdrom = { ...s.cdrom, enabled: event.target.checked }; })
+        }),
+        " ATAPI CD-ROM drive");
+    nodes.push(h("div", { class: "field" }, h("span", { class: "label" }, "Drive"), h("div", { class: "control checks" }, enabled)));
+    if (cd.enabled) {
+        const current = cd.media.type === "library" ? cd.media.path : "";
+        const disc = h("select", {
+            "aria-label": "Disc in the CD-ROM drive",
+            onchange: event => updateSettings(s => {
+                const chosen = def.cdrom.discs.find(d => d.path === event.target.value);
+                s.cdrom = { ...s.cdrom, media: chosen ? { type: "library", name: chosen.name, path: chosen.path } : { type: "none" } };
+            })
+        },
+        h("option", { value: "", selected: !current }, "(no disc)"),
+        def.cdrom.discs.map(d => h("option", { value: d.path, selected: d.path === current }, d.name)));
+        nodes.push(field("Disc at startup", disc,
+            "PCjs CD-ROMs load from pcjs.org on demand. DOS needs a CD-ROM driver and MSCDEX on its boot disk: " +
+            "the prepared “PC DOS 3.30 with Windows 3.10 (VGA)” hard disk has both."));
+    }
+    return nodes;
+}
+
 function renderOptions(config) {
     const settings = config.settings;
     return [
@@ -552,7 +590,11 @@ function renderOptions(config) {
                 h("label", { class: "check" }, h("input", {
                     type: "checkbox", checked: settings.sound,
                     onchange: event => updateSettings(s => { s.sound = event.target.checked; })
-                }), " PC speaker sound"))),
+                }), " PC speaker sound"),
+                h("label", { class: "check" }, h("input", {
+                    type: "checkbox", checked: settings.rememberFloppies,
+                    onchange: event => updateSettings(s => { s.rememberFloppies = event.target.checked; })
+                }), " Remember floppies loaded while running (Load or Mount under the screen)"))),
         autoTypeField(settings)
     ];
 }
@@ -1355,8 +1397,9 @@ function wireStaticUI() {
     window.addEventListener("message", event => {
         if (event.origin !== location.origin || event.data?.source !== "xdpcjs-run") return;
         if (event.data.type === "error") toast(`Machine failed to start: ${event.data.detail}`, "error");
-        if (event.data.type === "diskSaved") {
-            // The machine page stored a hard disk from its Save C:/D: button (and attached it to the machine).
+        if (event.data.type === "diskSaved" || event.data.type === "floppyRemembered") {
+            // The machine page stored a hard disk from its Save C:/D: button, or remembered a floppy
+            // loaded with its drive controls (and updated the saved machine).
             toast(event.data.detail.message);
             listLocalImages().then(images => { state.localImages = images; render(); }).catch(() => render());
         }

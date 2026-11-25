@@ -317,6 +317,15 @@ export async function buildMachine(catalog, config, options = {}) {
         out.push(`</hdc>`);
     }
 
+    // ATAPI CD-ROM drive: a second (ATAPI) controller next to the AT hard disk controller, as in PCjs's
+    // own CD-ROM machine. DOS needs a CD-ROM driver and MSCDEX on its boot disk to use it.
+    if (def.cdrom && settings.cdrom?.enabled) {
+        const drive = { name: "CD-ROM", type: 0 };
+        const path = await mediaPath(settings.cdrom.media, options, warnings, "the CD-ROM drive");
+        if (path) drive.path = path;
+        out.push(`<hdc${attrs({ id: def.cdrom.id || "cdrom", type: def.cdrom.type || "ATAPI", drives: JSON.stringify([drive]) })}/>`);
+    }
+
     out.push(...cpuXML);
 
     const fpu = findChoice(def, "fpu", settings.fpu);
@@ -334,6 +343,17 @@ export async function buildMachine(catalog, config, options = {}) {
         if (settings.parallel[port.value]) out.push(`<parallel${attrs({ id: port.value, adapter: port.adapter })}/>`);
     }
     if (settings.mouse && settings.mouse !== "none") out.push(`<mouse${attrs({ serial: settings.mouse })}/>`);
+
+    const soundCard = findChoice(def, "soundCard", settings.soundCard);
+    if (soundCard?.model) {
+        out.push(`<soundblaster${attrs({
+            id: "sb",
+            model: soundCard.model,
+            port: settings.soundPort || "0x220",
+            irq: settings.soundIrq ?? 7,
+            dma: settings.soundDma ?? 1
+        })}/>`);
+    }
 
     out.push(`</machine>`);
 

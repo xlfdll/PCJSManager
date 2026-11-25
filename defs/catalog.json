@@ -101,6 +101,46 @@
       }
     },
     {
+      "id": "preset-ibm5170-vga-2m-win310-sb-cd",
+      "name": "IBM PC AT 5170 - VGA, 2 MB, Windows 3.1, Sound Blaster, CD-ROM",
+      "machine": "ibm-5170",
+      "settings": {
+        "video": "vga",
+        "ram": 2048,
+        "floppyDrives": [
+          "1440",
+          "1200"
+        ],
+        "media": {
+          "A": {
+            "type": "none"
+          },
+          "B": {
+            "type": "none"
+          }
+        },
+        "hardDisks": [
+          {
+            "driveType": 2,
+            "media": {
+              "type": "library",
+              "name": "PC DOS 3.30 with Windows 3.10 (VGA)",
+              "path": "/harddisks/pcx86/20mb/PCDOS330-WIN310-VGA.json"
+            }
+          }
+        ],
+        "soundCard": "sb2",
+        "cdrom": {
+          "enabled": true,
+          "media": {
+            "type": "library",
+            "name": "Bookshelf for Windows (1991)",
+            "path": "/disks/cdroms/cds005/microsoft/reference/Bookshelf-Windows-1991/cdrom"
+          }
+        }
+      }
+    },
+    {
       "id": "preset-compaq-portable-128k",
       "name": "COMPAQ Portable - 128 KB",
       "machine": "compaq-portable",

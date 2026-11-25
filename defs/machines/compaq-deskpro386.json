@@ -246,6 +246,85 @@
           "label": "Microsoft mouse on COM2"
         }
       ]
+    },
+    "soundCard": {
+      "label": "Sound card",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "None (PC speaker only)"
+        },
+        {
+          "value": "sb1",
+          "label": "Creative Sound Blaster 1.5",
+          "model": "sb1"
+        },
+        {
+          "value": "sb2",
+          "label": "Creative Sound Blaster 2.0",
+          "model": "sb2"
+        },
+        {
+          "value": "sbpro",
+          "label": "Creative Sound Blaster Pro",
+          "model": "sbpro"
+        }
+      ]
+    },
+    "soundPort": {
+      "label": "I/O port",
+      "default": "0x220",
+      "choices": [
+        {
+          "value": "0x220",
+          "label": "220h (standard)"
+        },
+        {
+          "value": "0x240",
+          "label": "240h"
+        }
+      ]
+    },
+    "soundIrq": {
+      "label": "IRQ",
+      "default": 7,
+      "choices": [
+        {
+          "value": 7,
+          "label": "IRQ 7 (standard)"
+        },
+        {
+          "value": 5,
+          "label": "IRQ 5"
+        },
+        {
+          "value": 3,
+          "label": "IRQ 3"
+        },
+        {
+          "value": 2,
+          "label": "IRQ 2"
+        }
+      ]
+    },
+    "soundDma": {
+      "label": "DMA channel",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "DMA 1 (standard)"
+        },
+        {
+          "value": 3,
+          "label": "DMA 3"
+        },
+        {
+          "value": 0,
+          "label": "DMA 0"
+        }
+      ]
     }
   },
   "hdc": {
@@ -334,5 +413,27 @@
     "sound": true,
     "autoStart": true,
     "autoType": ""
+  },
+  "cdrom": {
+    "type": "ATAPI",
+    "id": "cdrom",
+    "discs": [
+      {
+        "name": "Bookshelf for Windows (1991)",
+        "path": "/disks/cdroms/cds005/microsoft/reference/Bookshelf-Windows-1991/cdrom"
+      },
+      {
+        "name": "Pandora's Box (1999)",
+        "path": "/disks/cdroms/cds001/microsoft/games/Pandoras-Box/cdrom"
+      },
+      {
+        "name": "Programmer's Library 1.0 (1988)",
+        "path": "/disks/cdroms/cds002/microsoft/tools/MSPL10/cdrom"
+      },
+      {
+        "name": "The Way Things Work (1994)",
+        "path": "/disks/cdroms/cds002/others/misc/DKMMTWTW/cdrom"
+      }
+    ]
   }
 }

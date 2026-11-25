@@ -15,7 +15,8 @@ folder by a sync script.
   default without saving it.
 - **Hardware settings**: BIOS, ROM BASIC, CPU and speed, math coprocessor, memory, video adapter,
   keyboard controls, serial mouse, floppy drives (count and type), hard disks (count and drive type),
-  serial/parallel ports, sound, auto-start and keys typed at startup. DIP switches (PC, XT) and CMOS
+  an ATAPI CD-ROM drive with a PCjs disc (AT-class machines), a Sound Blaster 1.5 / 2.0 / Pro (port,
+  IRQ, DMA), serial/parallel ports, PC speaker, auto-start and keys typed at startup. DIP switches (PC, XT) and CMOS
   settings (AT, DeskPro) are derived from these settings.
 - **Disk images** per drive:
   - floppies: the PCjs diskette library (about 1,500 disks, filtered to the formats the drive accepts;
@@ -41,6 +42,9 @@ folder by a sync script.
   stay viewable but locked, and the header offers *Screenshot* (PNG of the display), *New tab*,
   *Restart* and *Stop*. One machine runs at a time per page; *New tab* (or `run.html#config=...`) runs
   more in parallel. A default being tried appears in the list until it is stopped or saved.
+- **Remembered floppies**: in a saved machine, a disk loaded with the drive controls under the screen
+  (Load, or Mount for a file, which is then stored in this browser) becomes that drive's startup disk
+  (Options tab: *Remember floppies loaded while running*, on by default).
 - **Keeping hard disk changes**: the machine's own *Save C:* / *Save D:* button stores the disk in this
   browser and attaches it to the machine (replacing its previous save), so the next start continues
   from it; the notice also offers the image as a download.

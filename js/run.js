@@ -8,9 +8,9 @@
 import { loadCatalog, pcjsPath, fetchJSON } from "./catalog.js";
 import { loadLocalDisks, localDiskPath, localizeLibrary } from "./localdisks.js";
 import { buildMachine } from "./machinexml.js";
-import { localImageURL, addLocalImage, getLocalImage, deleteLocalImage } from "./disks.js";
+import { localImageURL, addLocalImage, getLocalImage, deleteLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
 import { decodeConfig } from "./share.js";
-import { configStore, HARD_DRIVE_LETTERS } from "./settings.js";
+import { configStore, HARD_DRIVE_LETTERS, DRIVE_LETTERS } from "./settings.js";
 
 const notice = document.getElementById("notice");
 
@@ -48,6 +48,75 @@ window.alert = message => {
     if (swallowAlert) { swallowAlert = false; return; }
     originalAlert(message);
 };
+
+/* ---------- Remember floppies loaded while running ----------
+ *
+ * For a saved machine (with "Remember floppies" on), a disk chosen with the drive controls' Load button,
+ * or a file mounted with Mount, becomes that drive's startup disk. Library paths are stored in PCjs's
+ * own form (/disks/<collection>/...), not as local-mirror paths, so the setting survives mirror changes.
+ */
+
+let mirrorBase = null;      // e.g. "/pcjs/disks/" when the in-machine library points at the local mirror
+
+function pcjsDiskPath(path) {
+    return mirrorBase && path.startsWith(mirrorBase) ? `/disks/${path.slice(mirrorBase.length)}` : path;
+}
+
+function storedMachine() {
+    const config = decodeConfig(location.hash);
+    const stored = config && configStore.get(config.id);
+    return stored && stored.settings.rememberFloppies !== false ? stored : null;
+}
+
+async function rememberFloppy(stored, letter, media) {
+    if (!(letter in (stored.settings.media || {}))) return;
+    const previous = stored.settings.media[letter];
+    stored.settings.media[letter] = media;
+    configStore.put(stored);
+    // An image stored by an earlier Mount on this drive is replaced, not kept around.
+    if (previous?.type === "local" && previous.id !== media.id) {
+        const old = await getLocalImage(previous.id);
+        if (old?.origin?.machine === stored.id && old.origin.drive === letter && old.origin.kind === "floppy") await deleteLocalImage(previous.id);
+    }
+    const what = media.type === "none" ? "no disk" : `"${media.name}"`;
+    post("floppyRemembered", { letter, message: `Drive ${letter}: will start with ${what} next time.` });
+}
+
+function fdcDriveLetter(fdc) {
+    const drives = fdc.querySelector("select");
+    return drives ? DRIVE_LETTERS[+drives.value] || null : null;
+}
+
+document.addEventListener("click", event => {
+    const button = event.target.closest?.("button");
+    const fdc = button?.closest(".pcx86-fdc");
+    if (!fdc || button.textContent.trim() !== "Load") return;
+    const stored = storedMachine();
+    if (!stored) return;
+    const disks = fdc.querySelectorAll("select")[1];
+    const option = disks?.options[disks.selectedIndex];
+    const letter = fdcDriveLetter(fdc);
+    if (!option || !letter) return;
+    let media;
+    if (!option.value) media = { type: "none" };
+    else if (option.value.startsWith("blob:")) return;        // a disk mounted from a file; Mount records those
+    else if (/^https?:/i.test(option.value)) media = { type: "url", url: option.value };
+    else media = { type: "library", name: option.text, path: pcjsDiskPath(option.value) };
+    rememberFloppy(stored, letter, media).catch(() => {});
+}, true);
+
+document.addEventListener("submit", event => {
+    const form = event.target;
+    const fdc = form.closest?.(".pcx86-fdc");
+    const file = form.querySelector?.("input[type=file]")?.files?.[0];
+    if (!fdc || !file || file.size > MAX_FLOPPY_IMAGE) return;
+    const stored = storedMachine();
+    const letter = fdcDriveLetter(fdc);
+    if (!stored || !letter) return;
+    addLocalImage(file, { machine: stored.id, drive: letter, kind: "floppy" })
+        .then(record => rememberFloppy(stored, letter, { type: "local", id: record.id, name: record.name }))
+        .catch(() => {});
+}, true);
 
 async function keepHardDisk(letter, blobURL) {
     const config = decodeConfig(location.hash);
@@ -136,6 +205,7 @@ async function start() {
 async function localDiskOptions(runtime, skipped) {
     const local = await loadLocalDisks(runtime);
     if (!local) return {};
+    mirrorBase = local.base;
     const options = {
         mapDiskPath: path => {
             const mapped = localDiskPath(path, local);
