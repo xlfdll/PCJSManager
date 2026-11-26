@@ -40,7 +40,8 @@ const state = {
     dialogTab: "library",
     running: null,          // { id, url, config } of the machine in the Screen tab
     trying: null,           // a default machine being tried (shown in the list until stopped or saved)
-    prevSelectedId: null    // selection to return to when a tried machine stops
+    prevSelectedId: null,   // selection to return to when a tried machine stops
+    draft: null             // unapplied edits of the selected machine: { id, name, machine, settings }
 };
 
 const $ = id => document.getElementById(id);
@@ -88,9 +89,69 @@ function savedConfigs() {
     return configStore.list().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
-function currentConfig() {
+/** The selected machine as saved (or the default being tried). */
+function storedConfig() {
     if (state.trying && state.trying.id === state.selectedId) return state.trying;
     return configStore.get(state.selectedId) || null;
+}
+
+/**
+ * The selected machine as shown in its settings: the saved configuration with any unapplied edits
+ * (state.draft) on top. Edits are only saved by Apply.
+ */
+function currentConfig() {
+    const stored = storedConfig();
+    if (stored && state.draft?.id === stored.id) {
+        return { ...stored, name: state.draft.name, machine: state.draft.machine, settings: state.draft.settings };
+    }
+    return stored;
+}
+
+/** True if the machine has edits that are not applied yet. */
+function isDirty(id = state.selectedId) {
+    const draft = state.draft;
+    if (!draft || draft.id !== id) return false;
+    const stored = configStore.get(id);
+    return !stored || draft.name !== stored.name || draft.machine !== stored.machine
+        || JSON.stringify(draft.settings) !== JSON.stringify(stored.settings);
+}
+
+/** Changes the draft of the selected machine (never the saved configuration). */
+function editDraft(mutate) {
+    const config = currentConfig();
+    // Settings are locked while the machine runs, and defaults being tried are never edited.
+    if (!config || config.preset || isRunning(config)) return;
+    const draft = { id: config.id, name: config.name, machine: config.machine, settings: JSON.parse(JSON.stringify(config.settings)) };
+    mutate(draft);
+    state.draft = draft;
+    if (!isDirty(config.id)) state.draft = null;     // edited back to the saved state
+    render();
+}
+
+function applyDraft() {
+    const draft = state.draft;
+    const stored = draft && configStore.get(draft.id);
+    if (!stored) return;
+    configStore.put({ ...stored, name: draft.name, machine: draft.machine, settings: draft.settings });
+    state.draft = null;
+    render();
+    toast(`Applied changes to "${draft.name}".`);
+}
+
+function discardDraft() {
+    state.draft = null;
+    render();
+}
+
+/** Before leaving a machine with unapplied edits: returns false if the user wants to keep them. */
+function confirmDiscardDraft() {
+    if (!isDirty()) {
+        state.draft = null;
+        return true;
+    }
+    if (!confirm(`"${state.draft.name}" has changes that are not applied. Discard them?`)) return false;
+    state.draft = null;
+    return true;
 }
 
 function isRunning(config) {
@@ -103,6 +164,10 @@ function machineDef(config) {
 
 function select(id) {
     const changed = id !== state.selectedId;
+    if (changed && !confirmDiscardDraft()) {
+        renderList();       // keep the list highlighting the machine being edited
+        return;
+    }
     state.selectedId = id;
     if (changed) {
         // The running machine opens on its Screen; other machines open on their settings.
@@ -117,21 +182,13 @@ function select(id) {
     if (changed && id && narrowScreen.matches) $("detailView").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+/** Edits the draft's settings (applied with Apply). */
 function updateSettings(mutate) {
-    const config = currentConfig();
-    // Settings are locked while the machine runs, and defaults being tried are never edited.
-    if (!config || config.preset || isRunning(config)) return;
-    const def = machineDef(config);
-    const settings = JSON.parse(JSON.stringify(config.settings));
-    mutate(settings, def);
-    config.settings = normalizeSettings(def, settings);
-    configStore.put(config);
-    render();
-}
-
-function saveConfig(config) {
-    configStore.put(config);
-    render();
+    editDraft(draft => {
+        const def = state.catalog.machineById.get(draft.machine);
+        mutate(draft.settings, def);
+        draft.settings = normalizeSettings(def, draft.settings);
+    });
 }
 
 /** Saves a copy of a configuration (a default from the Add dialog, or a saved machine) and selects it. */
@@ -140,7 +197,7 @@ function addCopy(config, name) {
     const copy = createConfig(def, uniqueName(name), config.settings);
     configStore.put(copy);
     select(copy.id);
-    toast(`Added "${copy.name}". Changes are saved automatically.`);
+    toast(`Added "${copy.name}". Click Apply to save changes to its settings.`);
     return copy;
 }
 
@@ -209,14 +266,16 @@ function renderDetail() {
     }
     const def = machineDef(config);
     const locked = running || !!config.preset;
+    const dirty = !locked && isDirty(config.id);
+    const pending = dirty ? "Apply or discard your changes first" : undefined;
 
     const menu = h("details", { class: "menu" },
         h("summary", { class: "btn" }, "More ▾"),
         h("div", { class: "menu-items" },
-            h("button", { type: "button", disabled: !def || config.preset, onclick: () => exportPackage(config) }, "Export machine package (.xdpcjs)…"),
-            h("button", { type: "button", onclick: () => downloadConfig(config) }, "Download configuration (.json)"),
-            h("button", { type: "button", disabled: !def, onclick: () => downloadXML(config) }, "Download PCjs machine XML"),
-            !running && h("button", { type: "button", disabled: !def, onclick: () => openInNewTab(config) }, "Start in new tab"),
+            h("button", { type: "button", disabled: !def || config.preset || dirty, title: pending, onclick: () => exportPackage(config) }, "Export machine package (.xdpcjs)…"),
+            h("button", { type: "button", disabled: dirty, title: pending, onclick: () => downloadConfig(config) }, "Download configuration (.json)"),
+            h("button", { type: "button", disabled: !def || dirty, title: pending, onclick: () => downloadXML(config) }, "Download PCjs machine XML"),
+            !running && h("button", { type: "button", disabled: !def || dirty, title: pending, onclick: () => openInNewTab(config) }, "Start in new tab"),
             !locked && h("button", { type: "button", disabled: !def, onclick: () => resetToDefaults(config) }, "Reset to defaults"),
             !locked && h("button", { type: "button", class: "danger", onclick: () => deleteConfig(config) }, "Delete")));
 
@@ -231,7 +290,7 @@ function renderDetail() {
             menu)
         : h("div", { class: "actions" },
             h("button", { type: "button", class: "btn primary", disabled: !def, onclick: () => startMachine(config) }, "▶ Start"),
-            !config.preset && h("button", { type: "button", class: "btn", disabled: !def, onclick: () => addCopy(config, `${config.name} (copy)`) }, "Duplicate"),
+            !config.preset && h("button", { type: "button", class: "btn", disabled: !def || dirty, title: pending, onclick: () => addCopy(config, `${config.name} (copy)`) }, "Duplicate"),
             menu);
 
     const header = h("div", { class: "detail-head" },
@@ -243,7 +302,7 @@ function renderDetail() {
                 "aria-label": "Machine name",
                 onchange: event => {
                     const name = event.target.value.trim();
-                    if (name) { config.name = name; saveConfig(config); } else event.target.value = config.name;
+                    if (name) editDraft(draft => { draft.name = name; }); else event.target.value = config.name;
                 }
             }),
             h("p", { class: "config-sub" }, def ? `${def.name} · ${summarize(def, config.settings)}` : `Unknown machine type "${config.machine}"`)),
@@ -293,9 +352,18 @@ function renderDetail() {
         }
         panel.append(...renderTab(state.tab, config, def));
         parts.push(panel);
+        if (!locked) parts.push(renderApplyBar(dirty));
     }
     detail.replaceChildren(...parts);
     updateRunHint();
+}
+
+/** Apply / Discard under the settings: edits are only saved when applied. */
+function renderApplyBar(dirty) {
+    return h("div", { class: "apply-bar" + (dirty ? " dirty" : "") },
+        h("span", { class: "apply-status", "aria-live": "polite" }, dirty ? "● Unapplied changes" : "All changes applied"),
+        h("button", { type: "button", class: "btn", disabled: !dirty, onclick: discardDraft }, "Discard"),
+        h("button", { type: "button", class: "btn primary", disabled: !dirty, onclick: applyDraft }, "Apply"));
 }
 
 function field(label, control, hint) {
@@ -617,22 +685,23 @@ function changeMachineType(config, machineId) {
         renderDetail();
         return;
     }
-    config.machine = def.id;
-    config.settings = normalizeSettings(def, defaultSettings(def));
-    saveConfig(config);
+    editDraft(draft => {
+        draft.machine = def.id;
+        draft.settings = normalizeSettings(def, defaultSettings(def));
+    });
 }
 
 function resetToDefaults(config) {
     if (!confirm(`Reset "${config.name}" to the default settings?`)) return;
     const def = machineDef(config);
-    config.settings = normalizeSettings(def, defaultSettings(def));
-    saveConfig(config);
-    toast("Settings reset to defaults.");
+    editDraft(draft => { draft.settings = normalizeSettings(def, defaultSettings(def)); });
+    if (isDirty()) toast("Settings reset to defaults. Apply to keep them.");
 }
 
 function deleteConfig(config) {
     if (!confirm(`Delete "${config.name}"? This can't be undone. Download its configuration first if you want to keep it.`)) return;
     configStore.remove(config.id);
+    if (state.draft?.id === config.id) state.draft = null;
     select(savedConfigs()[0]?.id || null);
     toast(`Deleted "${config.name}".`);
 }
@@ -727,6 +796,11 @@ function openInNewTab(config) {
 
 /** Starts a machine in its Screen tab (one machine at a time; another running machine is stopped first). */
 function startMachine(config) {
+    if (isDirty(config.id)) {
+        if (!confirm(`"${config.name}" has changes that are not applied. Apply them and start?`)) return;
+        applyDraft();
+        config = storedConfig();
+    }
     if (state.running && state.running.id !== config.id) {
         if (!confirm(`"${state.running.config.name}" is running. Stop it and start "${config.name}"?`)) return;
         stopMachine();
@@ -1403,6 +1477,10 @@ function wireStaticUI() {
         if (url) insertMedia({ type: "url", url });
     });
 
+    // Leaving the page with unapplied edits asks first.
+    window.addEventListener("beforeunload", event => {
+        if (isDirty()) event.preventDefault();
+    });
     window.addEventListener("message", event => {
         if (event.origin !== location.origin || event.data?.source !== "xdpcjs-run") return;
         if (event.data.type === "error") toast(`Machine failed to start: ${event.data.detail}`, "error");

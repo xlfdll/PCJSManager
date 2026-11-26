@@ -9,8 +9,9 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
 
 ## Features
 
-- **Machines**: the sidebar lists your saved machines (stored in the browser's localStorage); changes are
-  saved automatically. *+ Add* opens a searchable list of the default machines (catalog presets, grouped
+- **Machines**: the sidebar lists your saved machines (stored in the browser's localStorage). Setting changes
+  (including the name and machine type) are saved only when you click *Apply* (*Discard* drops them;
+  switching machines, starting the machine or leaving the page with unapplied changes asks first). *+ Add* opens a searchable list of the default machines (catalog presets, grouped
   by machine type) in a sortable list view or a tile view: *Add* saves an editable copy, *Try* runs a
   default without saving it.
 - **Hardware settings**: BIOS, ROM BASIC, CPU and speed, math coprocessor, memory, video adapter,

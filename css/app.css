@@ -506,3 +506,16 @@ fieldset.tabpanel:disabled .btn { opacity: .65; cursor: default; }
 .run-badge { margin-left: 6px; color: var(--ok); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .machine-item.trying .machine-name { font-style: italic; }
 .machine-name .tag { margin-left: 6px; font-style: normal; }
+
+/* ---------- Apply / Discard (settings are saved only when applied) ---------- */
+
+.apply-bar {
+  position: sticky; bottom: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  margin-top: 10px; padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.apply-bar .apply-status { margin-right: auto; color: var(--muted); font-size: 13px; }
+.apply-bar.dirty { border-color: var(--warn-border); background: var(--warn-bg); box-shadow: var(--shadow); }
+.apply-bar.dirty .apply-status { color: var(--text); font-weight: 600; }
