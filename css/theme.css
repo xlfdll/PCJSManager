@@ -13,6 +13,7 @@
   --danger: #c23b3b;
   --ok: #2e9d5b;
   --led-off: #c9ced6;
+  --led-write: #e08a1e;
   --warn-bg: #fff5d9;
   --warn-border: #e7c766;
   --error-bg: #fde8e8;
@@ -37,6 +38,7 @@
     --danger: #ec6b6b;
     --ok: #3cb371;
     --led-off: #3a414d;
+    --led-write: #f0a640;
     --warn-bg: #3a3220;
     --warn-border: #7a6631;
     --error-bg: #3d2222;

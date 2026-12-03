@@ -343,7 +343,7 @@ export async function buildMachine(catalog, config, options = {}) {
     if (fpu && fpu.model) out.push(`<fpu${attrs({ id: fpu.id || "fpu", model: fpu.model })}/>`);
 
     // Debugger: PCjs's debugger component plus its console panel (command line, output, registers matching
-    // the CPU, Run/Step). It only works with the uncompiled PCjs build, which run.html loads for these machines.
+    // the CPU, Run/Step). It only works with the uncompiled PCjs build, which run.html loads for every machine.
     if (settings.debugger) {
         out.push(`<debugger id="debugger"/>`);
         const panel = catalog.runtime.debugPanels?.[cpu.model] || catalog.runtime.debugPanels?.["8088"];

@@ -52,10 +52,13 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   more in parallel. A default being tried appears in the list until it is stopped or saved.
 - **Debugger** (Options tab, per machine): PCjs's debugger console under the screen: a command line
   (`?` for help; e.g. `r` registers, `u` unassemble, `d` dump, `bp` breakpoints), output, live registers
-  and flags matching the CPU (8088/8086, 80286 or 80386 panel), and Run / Step / Reset. Machines with it
-  load PCjs's uncompiled build (`pcx86-uncompiled.js`, 3.6 MB instead of 0.5 MB; measured just as fast:
-  about 225 MHz either way for an XT at PCjs's top 305 MHz setting, on the development PC);
-  `run.html` picks the build while the page loads.
+  and flags matching the CPU (8088/8086, 80286 or 80386 panel), and Run / Step / Reset.
+- **Status panel** beside the machine (above it on phones): the keyboard's Caps / Num / Scroll lights and
+  an activity light per drive (A:, B:, C:, D:, CD; green while reading, amber while writing). PCjs has
+  no hard disk activity signal, so `js/status.js` hooks the read/write methods of PCjs's FDC and HDC
+  classes. That needs PCjs's uncompiled build (`pcx86-uncompiled.js`, which also has the debugger), so
+  every machine loads it: 3.6 MB instead of 0.5 MB, and measured just as fast (about 225 MHz either way
+  for an XT at PCjs's top 305 MHz setting, on the development PC).
 - **Remembered floppies**: in a saved machine, a disk loaded with the drive controls under the screen
   (Load, or Mount for a file, which is then stored in this browser) becomes that drive's startup disk
   (Options tab: *Remember floppies loaded while running*, on by default).
@@ -105,6 +108,7 @@ js/
   localdisks.js     local disk mirrors (disks/index.json) -> path mapping, online/offline modes
   prefs.js          app-wide preferences (Settings popup), kept in localStorage
   run.js            run.html logic
+  status.js         status panel beside the machine: keyboard and drive activity lights (machine page)
 css/theme.css       color tokens shared by both pages (light/dark)
 defs/
   catalog.json      PCjs runtime paths, machine definition list, built-in presets

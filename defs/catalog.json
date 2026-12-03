@@ -1,8 +1,8 @@
 {
   "runtime": {
     "@note": "PCjs-native paths (as in the PCjs repo). They are served from the gitignored pcjs/ folder; scripts/sync-pcjs.ps1 copies every /machines/... or /assets/... path found in defs/.",
-    "script": "/machines/pcx86/releases/2.26/pcx86.js",
-    "sourceMap": "/machines/pcx86/releases/2.26/pcx86.js.map",
+    "script": "/machines/pcx86/releases/2.26/pcx86-uncompiled.js",
+    "@script": "PCjs's uncompiled build, loaded by run.html for every machine: it contains the debugger, and the drive activity lights (js/status.js) hook its FDC and HDC classes. Measured as fast as the compiled pcx86.js (3.6 MB instead of 0.5 MB to download).",
     "polyfill": "/assets/js/xslt-polyfill.min.js",
     "xsl": "/machines/pcx86/xsl/components.xsl",
     "css": "/machines/pcx86/xsl/components.css",
@@ -10,8 +10,6 @@
     "diskServer": "/disks/diskettes",
     "localDisks": "disks/index.json",
     "@localDisks": "Inventory written by scripts/sync-disks.ps1; mirrored disks load from this server instead of pcjs.org. Without the file, nothing changes.",
-    "debugScript": "/machines/pcx86/releases/2.26/pcx86-uncompiled.js",
-    "@debugScript": "Uncompiled PCjs build with the debugger (larger download; measured as fast as the compiled build); run.html loads it instead of the compiled script for machines with the Debugger setting.",
     "debugPanels": {
       "8086": "/machines/pcx86/panel/wide.xml",
       "8088": "/machines/pcx86/panel/wide.xml",

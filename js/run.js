@@ -12,7 +12,8 @@ import { buildMachine } from "./machinexml.js";
 import { localImageURL, addLocalImage, getLocalImage, deleteLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
 import { localDiscPath } from "./localdisc.js";
 import { decodeConfig } from "./share.js";
-import { configStore, HARD_DRIVE_LETTERS, DRIVE_LETTERS } from "./settings.js";
+import { configStore, normalizeSettings, HARD_DRIVE_LETTERS, DRIVE_LETTERS } from "./settings.js";
+import { mountStatusPanel } from "./status.js";
 
 const notice = document.getElementById("notice");
 
@@ -194,6 +195,13 @@ async function start() {
     }
     if (notes.length) showNotice(notes.join("\n"));
 
+    const def = catalog.machineById.get(config.machine);
+    const settings = normalizeSettings(def, config.settings);
+    mountStatusPanel(document.getElementById("stage"), {
+        floppies: settings.floppyDrives.length,
+        hardDisks: def.hdc ? settings.hardDisks.length : 0,
+        cdrom: !!(def.cdrom && settings.cdrom?.enabled)
+    });
     window.embedPCx86("machine", machine.xml, pcjsPath(catalog.runtime.xsl), JSON.stringify(machine.parms));
     post("started", { title: machine.title, warnings: machine.warnings });
 }

@@ -256,8 +256,9 @@ function renderDetail() {
     // The machine's frame lives outside detailView (so it is never reloaded) and is shown below the tabs.
     $("runView").hidden = !showScreen;
     document.body.classList.toggle("running", showScreen);
-    // Wide while the machine is on, whichever tab is shown, so the header buttons keep their place.
-    detail.classList.toggle("wide", !!config && (running || state.tab === "screen"));
+    // A selected machine always uses the full width (the Screen tab needs it), so the header buttons and
+    // the tabs keep their place whichever tab is shown and whether or not the machine is running.
+    detail.classList.toggle("wide", !!config);
     if (!config) {
         const hasSaved = configStore.list().length > 0;
         detail.replaceChildren(h("div", { class: "empty-state" },
@@ -322,7 +323,7 @@ function renderDetail() {
         parts.push(h("div", { class: "banner error" }, `Machine family "${def.family}" has no generator in js/machinexml.js.`));
     }
 
-    const allTabs = [{ id: "screen", label: running ? "● Screen" : "Screen" }, ...TABS];
+    const allTabs = [{ id: "screen", label: "Screen" }, ...TABS];
     const tabs = h("div", { class: "tabs", role: "tablist" },
         allTabs.map(tab => h("button", {
             type: "button",
@@ -331,8 +332,13 @@ function renderDetail() {
             class: "tab" + (state.tab === tab.id ? " active" : "") + (tab.id === "screen" ? " screen-tab" : "") + (tab.id === "screen" && running ? " live" : ""),
             "aria-selected": state.tab === tab.id ? "true" : "false",
             "aria-controls": tab.id === "screen" && running ? "runView" : "tabpanel",
+            // The bold copy (css/app.css) keeps the tab as wide as when it is active, so tabs never shift.
+            "data-label": tab.id === "screen" ? `● ${tab.label}` : tab.label,
             onclick: () => { state.tab = tab.id; renderDetail(); }
-        }, tab.label)),
+        }, tab.id === "screen"
+            // The Screen tab's dot is always there (lit while the machine runs), so it never changes width.
+            ? h("span", {}, h("span", { class: "tab-dot", "aria-hidden": "true" }, "●"), " ", tab.label)
+            : tab.label)),
         showScreen && h("span", { id: "runHint", class: "run-hint", "aria-live": "polite" }));
     parts.push(tabs);
 
@@ -677,7 +683,7 @@ function renderOptions(config) {
                 }), " PCjs debugger"),
                 h("p", { class: "hint" },
                     "Adds PCjs's debugger console under the screen: a command line (type ? for help), live CPU registers and flags, ",
-                    "and Run/Step/Reset. It uses PCjs's uncompiled build, a larger download (3.6 MB instead of 0.5 MB); in testing it ran as fast as the normal build."))),
+                    "and Run/Step/Reset."))),
         autoTypeField(settings)
     ];
 }

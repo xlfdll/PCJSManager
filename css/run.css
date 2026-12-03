@@ -217,3 +217,65 @@ html.embedded .pcx86-machine > h3 { display: none; }
   font-family: var(--mono);
 }
 .pcx86-machine .pcjs-label-right, .pcx86-machine .pcjs-label { color: var(--muted); }
+
+/* ---------- Status panel (js/status.js) ---------- */
+
+/* Beside the machine on wide screens; above it, as a row, on phones. */
+#stage.has-status { display: flex; align-items: flex-start; gap: 12px; }
+#stage.has-status > #machine { flex: 0 1 1100px; min-width: 0; }
+
+/* The panel shows PCjs's keyboard lights, so the copies in the display's title bar are hidden. */
+#stage.has-status .pcx86-video .pcx86-control:has(> .pcjs-led) { display: none; }
+
+.status-panel {
+  flex: 0 0 auto;
+  position: sticky; top: 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  min-width: 92px;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+/* Inside the manager the run bar shows the machine name, so the machine starts at the top. */
+html:not(.embedded) .status-panel { margin-top: 32px; }
+
+.status-group h2 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font: 600 11px/1.4 var(--font);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.status-lights { display: flex; flex-direction: column; gap: 5px; }
+
+.status-light {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--muted);
+  font: 12.5px/18px var(--font);
+  cursor: default;
+}
+.status-dot {
+  flex: none;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--led-off);
+}
+.status-light[data-state] { color: var(--text); }
+.status-light[data-state="on"] .status-dot,
+.status-light[data-state="read"] .status-dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.status-light[data-state="write"] .status-dot { background: var(--led-write); box-shadow: 0 0 6px var(--led-write); }
+
+@media (max-width: 760px) {
+  #stage.has-status { flex-direction: column; align-items: stretch; gap: 8px; }
+  #stage.has-status > #machine { flex: none; }
+  .status-panel {
+    order: -1; position: static; margin-top: 0 !important;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+    padding: 6px 10px;
+  }
+  .status-group { display: flex; align-items: center; gap: 8px; }
+  .status-group h2 { margin: 0; }
+  .status-lights { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
+}
