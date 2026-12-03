@@ -102,7 +102,8 @@ input[type="text"], input[type="search"], input[type="url"], select {
 .machine-name { font-weight: 600; overflow-wrap: anywhere; }
 .machine-sub { color: var(--muted); font-size: 12px; }
 
-.content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: auto; }
+/* The scrollbar gutter is kept so a scrollbar appearing (long tabs) does not shift the header buttons. */
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: auto; scrollbar-gutter: stable; }
 
 /* ---------- Detail ---------- */
 

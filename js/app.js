@@ -256,7 +256,8 @@ function renderDetail() {
     // The machine's frame lives outside detailView (so it is never reloaded) and is shown below the tabs.
     $("runView").hidden = !showScreen;
     document.body.classList.toggle("running", showScreen);
-    detail.classList.toggle("wide", !!config && state.tab === "screen");
+    // Wide while the machine is on, whichever tab is shown, so the header buttons keep their place.
+    detail.classList.toggle("wide", !!config && (running || state.tab === "screen"));
     if (!config) {
         const hasSaved = configStore.list().length > 0;
         detail.replaceChildren(h("div", { class: "empty-state" },
