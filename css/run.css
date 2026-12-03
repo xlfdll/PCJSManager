@@ -31,7 +31,8 @@ body {
 
 /* ---------- Machine frame ---------- */
 
-.pcx86-machine { max-width: 1100px; }
+/* Centered on the page (and with the status panel beside it, the pair is centered). */
+.pcx86-machine { max-width: 1100px; margin: 0 auto; }
 
 /* Machine name: shown in its own tab, hidden in the manager (its run bar shows the name). */
 .pcx86-machine > h3 {
@@ -221,7 +222,7 @@ html.embedded .pcx86-machine > h3 { display: none; }
 /* ---------- Status panel (js/status.js) ---------- */
 
 /* Beside the machine on wide screens; above it, as a row, on phones. */
-#stage.has-status { display: flex; align-items: flex-start; gap: 12px; }
+#stage.has-status { display: flex; align-items: flex-start; justify-content: center; gap: 12px; }
 #stage.has-status > #machine { flex: 0 1 1100px; min-width: 0; }
 
 /* The panel shows PCjs's keyboard lights, so the copies in the display's title bar are hidden. */
