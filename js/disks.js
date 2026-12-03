@@ -93,11 +93,86 @@ export function fitsDrive(diskette, driveType) {
 
 /* ---------- Local images (IndexedDB) ---------- */
 
-const DB_NAME = "xdpcjs";
+const DB_NAME = "pcjsmanager";
 const DB_VERSION = 1;
 const STORE = "images";
 
-function openDB() {
+const LEGACY_DB_NAME = "xdpcjs";   // database used before the rename from XDPCJS
+
+/** Opens the pre-rename database, or resolves with null if this browser never had one. */
+function openLegacyDB() {
+    return new Promise(resolve => {
+        const request = indexedDB.open(LEGACY_DB_NAME);
+        // A new database (version 0) means there was none: abort so it is not created.
+        request.onupgradeneeded = event => {
+            if (event.oldVersion === 0) request.transaction.abort();
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = event => {
+            event.preventDefault();
+            resolve(null);
+        };
+    });
+}
+
+/**
+ * Copies images from the pre-rename database into the current one, then deletes the old database.
+ * Runs once per page load; on failure the old database is kept and the copy is tried again next time
+ * (images keep their ids, so nothing is duplicated).
+ */
+let legacyMigration = null;
+function migrateLegacyImages() {
+    legacyMigration ??= (async () => {
+        try {
+            const legacy = await openLegacyDB();
+            if (!legacy) return;
+            let records = [];
+            try {
+                if (legacy.objectStoreNames.contains(STORE)) {
+                    records = await new Promise((resolve, reject) => {
+                        const request = legacy.transaction(STORE, "readonly").objectStore(STORE).getAll();
+                        request.onsuccess = () => resolve(request.result || []);
+                        request.onerror = () => reject(request.error);
+                    });
+                }
+            } finally {
+                legacy.close();
+            }
+            if (records.length) {
+                const db = await openCurrentDB();
+                try {
+                    await new Promise((resolve, reject) => {
+                        const tx = db.transaction(STORE, "readwrite");
+                        const store = tx.objectStore(STORE);
+                        // add, not put: an image already copied (by an earlier try or another tab) is kept.
+                        for (const record of records) {
+                            store.add(record).onerror = event => {
+                                event.preventDefault();   // a duplicate id must not abort the transaction
+                                event.stopPropagation();
+                            };
+                        }
+                        tx.oncomplete = resolve;
+                        tx.onerror = () => reject(tx.error);
+                        tx.onabort = () => reject(tx.error);
+                    });
+                } finally {
+                    db.close();
+                }
+            }
+            indexedDB.deleteDatabase(LEGACY_DB_NAME);
+        } catch (error) {
+            console.warn("Could not carry over images saved before the rename from XDPCJS:", error);
+        }
+    })();
+    return legacyMigration;
+}
+
+async function openDB() {
+    await migrateLegacyImages();
+    return openCurrentDB();
+}
+
+function openCurrentDB() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, DB_VERSION);
         request.onupgradeneeded = () => {

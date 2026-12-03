@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Clones or updates local mirrors of the official PCjs disk image repositories (GitHub), and downloads
-# the prepared hard disk images, into a disks folder next to the XDPCJS site. Bash equivalent of
+# the prepared hard disk images, into a disks folder next to the PCjs Manager site. Bash equivalent of
 # sync-disks.ps1 (needs bash 4+, git and curl).
 #
 #   <dest>/diskettes/    <- https://github.com/jeffpar/pcjs-diskettes
@@ -12,7 +12,7 @@
 #
 # Repositories are shallow clones; each run fetches the latest commit and resets to it (local changes
 # in these folders are discarded). Hard disk images are listed by <site>/defs/machines/*.json, where
-# <site> is the destination's parent. index.json is written at the end for XDPCJS.
+# <site> is the destination's parent. index.json is written at the end for PCjs Manager.
 #
 # Usage:
 #   ./sync-disks.sh                         # run inside <site>/disks
@@ -136,7 +136,7 @@ if (( ! skip_harddisks )); then
     echo "$downloaded downloaded, $present already present."
 fi
 
-# ---------- Inventory for XDPCJS ----------
+# ---------- Inventory for PCjs Manager ----------
 
 json_list() {   # json_list ITEMS...  -> ["a", "b"]
     local out="" item

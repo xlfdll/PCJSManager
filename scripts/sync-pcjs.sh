@@ -44,7 +44,7 @@ if [[ -n "$local_repo" ]]; then
     source_label="$local_repo"
 else
     command -v curl >/dev/null || { echo "error: curl was not found." >&2; exit 2; }
-    if ! commit="$(curl -fsSL -H 'User-Agent: XDPCJS-sync' -H 'Accept: application/vnd.github.sha' \
+    if ! commit="$(curl -fsSL -H 'User-Agent: PCjsManager-sync' -H 'Accept: application/vnd.github.sha' \
             "https://api.github.com/repos/$github_repo/commits/$ref")"; then
         echo "error: could not resolve '$ref' in https://github.com/$github_repo." >&2
         exit 1

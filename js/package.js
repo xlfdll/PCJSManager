@@ -1,9 +1,9 @@
 /**
- * XDPCJS machine packages (.xdpcjs): a complete custom machine in one file, for moving it to another
+ * PCjs Manager machine packages (.pcjsmachine): a complete custom machine in one file, for moving it to another
  * browser or PC.
  *
  * A package is a ZIP archive:
- *   machine.json    { format: "xdpcjs-machine", version: 1, exported, machine: {name, machine, settings} }
+ *   machine.json    { format: "pcjsmanager-machine", version: 1, exported, machine: {name, machine, settings} }
  *   disks/C.img     hard disk images (or .json for PCjs-format images), one per hard disk drive
  *
  * Hard disks are always embedded, whatever their source (an image stored in this browser, the local
@@ -16,9 +16,13 @@ import { getLocalImage, addLocalImage } from "./disks.js";
 import { loadLocalDisks, localDiskPath } from "./localdisks.js";
 import { writeZip, readZip } from "./zip.js";
 
-export const PACKAGE_FORMAT = "xdpcjs-machine";
+export const PACKAGE_FORMAT = "pcjsmanager-machine";
 export const PACKAGE_VERSION = 1;
-export const PACKAGE_EXTENSION = ".xdpcjs";
+export const PACKAGE_EXTENSION = ".pcjsmachine";
+
+// Packages exported before the rename from XDPCJS still import.
+const LEGACY_PACKAGE_FORMAT = "xdpcjs-machine";
+const LEGACY_PACKAGE_EXTENSION = ".xdpcjs";
 
 /** The pcjs.org URL PCjs itself would use for a PCjs disk path (e.g. "/harddisks/pcx86/..."). */
 function remoteDiskURL(path) {
@@ -93,7 +97,7 @@ export async function buildPackage(config, runtime, progress = () => {}) {
         format: PACKAGE_FORMAT,
         version: PACKAGE_VERSION,
         exported: new Date().toISOString(),
-        generator: "XDPCJS",
+        generator: "PCjs Manager",
         machine: { name: config.name, machine: config.machine, settings },
         notes
     };
@@ -104,7 +108,8 @@ export async function buildPackage(config, runtime, progress = () => {}) {
 
 /** True if a File looks like a machine package (by name or ZIP signature). */
 export async function isPackageFile(file) {
-    if (file.name.toLowerCase().endsWith(PACKAGE_EXTENSION)) return true;
+    const name = file.name.toLowerCase();
+    if (name.endsWith(PACKAGE_EXTENSION) || name.endsWith(LEGACY_PACKAGE_EXTENSION)) return true;
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
     return head[0] === 0x50 && head[1] === 0x4B && head[2] === 0x03 && head[3] === 0x04;
 }
@@ -116,10 +121,10 @@ export async function isPackageFile(file) {
 export async function importPackage(file, catalog, progress = () => {}) {
     const entries = await readZip(file);
     const manifestEntry = entries.get("machine.json");
-    if (!manifestEntry) throw new Error("This file is not an XDPCJS machine package.");
+    if (!manifestEntry) throw new Error("This file is not a PCjs Manager machine package.");
     const manifest = JSON.parse(new TextDecoder().decode(await manifestEntry()));
-    if (manifest.format !== PACKAGE_FORMAT) throw new Error("This file is not an XDPCJS machine package.");
-    if (manifest.version > PACKAGE_VERSION) throw new Error("This package was made by a newer XDPCJS; update this site first.");
+    if (manifest.format !== PACKAGE_FORMAT && manifest.format !== LEGACY_PACKAGE_FORMAT) throw new Error("This file is not a PCjs Manager machine package.");
+    if (manifest.version > PACKAGE_VERSION) throw new Error("This package was made by a newer PCjs Manager; update this site first.");
     const machine = manifest.machine || {};
     const def = catalog.machineById.get(machine.machine);
     if (!def) throw new Error(`This site has no machine type "${machine.machine}".`);

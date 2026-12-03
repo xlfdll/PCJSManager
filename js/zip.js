@@ -1,5 +1,5 @@
 /**
- * Minimal ZIP reader/writer (no dependencies) for XDPCJS machine packages.
+ * Minimal ZIP reader/writer (no dependencies) for PCjs Manager machine packages.
  *
  * Entries are compressed with the browser's built-in CompressionStream ("deflate-raw") when available,
  * otherwise stored uncompressed. Only what packages need is supported: no ZIP64 (entries and archives

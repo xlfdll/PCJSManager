@@ -1,4 +1,4 @@
-# XDPCJS
+# PCjs Manager
 
 A machine manager for the [PCjs](https://www.pcjs.org) PC emulator, in the spirit of 86Box: pick a machine,
 adjust its hardware, choose disk images, save your configurations, and start them in the browser.
@@ -26,17 +26,17 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   - your own images uploaded into the browser (IndexedDB; never sent to the server; up to 256 MB, so
     hard disk images saved from a machine can be uploaded again),
   - any URL (raw `.img` or PCjs `.json` image; other servers must allow CORS).
-- **Machine packages** (`.xdpcjs`, *More ▾ → Export machine package*): one file holding a complete
+- **Machine packages** (`.pcjsmachine`, *More ▾ → Export machine package*): one file holding a complete
   custom machine to move to another browser or PC: its configuration plus every hard disk image,
   embedded whatever its source (this browser, the local mirror, pcjs.org or a URL). Floppies are not
   included (library and URL floppies stay references). *Import…* takes packages and configuration
   files; a package's hard disks are stored in the importing browser. The format is a plain ZIP:
-  `machine.json` (`{format: "xdpcjs-machine", version: 1, machine: {name, machine, settings}}`, with
+  `machine.json` (`{format: "pcjsmanager-machine", version: 1, machine: {name, machine, settings}}`, with
   hard disk media `{type: "package", file}`) and `disks/C.img` / `disks/D.img`.
 - **Import / export of configurations**: download one configuration or all of them as JSON, and import
   them again (imports never overwrite existing machines).
 - **Download PCjs machine XML** for a configuration.
-- **File dialogs** show named filters ("XDPCJS Machine Packages (*.xdpcjs)", "Disk Images (...)") in
+- **File dialogs** show named filters ("PCjs Manager Machine Packages (*.pcjsmachine)", "Disk Images (...)") in
   Chrome and Edge when the site is served over HTTPS or from localhost; elsewhere they fall back to a
   plain file input and a regular download.
 - **Running**: each machine has a *Screen* tab beside its settings tabs. While it runs, the settings
@@ -91,7 +91,7 @@ js/
   disks.js          PCjs diskette library + local images (IndexedDB)
   share.js          configuration <-> URL hash
   files.js          open/save dialogs with named file type filters
-  package.js        .xdpcjs machine packages (build / import)
+  package.js        .pcjsmachine machine packages (build / import)
   zip.js            minimal ZIP reader/writer (CompressionStream; no dependencies)
   localdisks.js     local disk mirrors (disks/index.json) -> path mapping, online/offline modes
   prefs.js          app-wide preferences (Settings popup), kept in localStorage
@@ -149,7 +149,7 @@ update the official PCjs disk image repositories on GitHub into `<site>/disks` (
 ./sync-disks.sh         # Linux
 ```
 
-Each run also writes `<site>/disks/index.json`, the inventory XDPCJS reads: mirrored collections and
+Each run also writes `<site>/disks/index.json`, the inventory PCjs Manager reads: mirrored collections and
 hard disk images then load from this server (the disk picker marks them *This server*, and the disk
 list inside a running machine uses them too); everything else still loads from pcjs.org. *⚙ Settings* chooses how the mirror is used: **Automatic**
 (default; mirror first, then pcjs.org), **Online** (always pcjs.org) or **Offline** (mirror only; other

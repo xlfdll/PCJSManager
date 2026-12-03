@@ -2,18 +2,18 @@
  * Open / save dialogs with descriptive file type filters.
  *
  * Chromium browsers (Chrome, Edge) offer the File System Access API, whose pickers show named filters
- * such as "XDPCJS Machine Configurations (*.json)". It is only available on secure pages (HTTPS or
+ * such as "PCjs Manager Machine Configurations (*.json)". It is only available on secure pages (HTTPS or
  * localhost) and not in Safari or Firefox; there, a plain <input type="file"> (with an extension
  * filter but no description) and a regular download are used instead.
  */
 
 export const FILE_TYPES = {
     package: {
-        description: "XDPCJS Machine Packages",
-        accept: { "application/zip": [".xdpcjs"] }
+        description: "PCjs Manager Machine Packages",
+        accept: { "application/zip": [".pcjsmachine", ".xdpcjs"] }  // .xdpcjs: packages from before the rename
     },
     config: {
-        description: "XDPCJS Machine Configurations",
+        description: "PCjs Manager Machine Configurations",
         accept: { "application/json": [".json"] }
     },
     screenshot: {
@@ -67,7 +67,7 @@ function pickWithInput(type, multiple) {
 export async function openFiles(type, { multiple = false } = {}) {
     if (namedFiltersSupported) {
         try {
-            const id = `xdpcjs-${Array.isArray(type) ? type.join("-") : type}`;
+            const id = `pcjsmanager-${Array.isArray(type) ? type.join("-") : type}`;
             const handles = await window.showOpenFilePicker({ id, types: typeList(type), multiple });
             return Promise.all(handles.map(handle => handle.getFile()));
         } catch (error) {
@@ -85,7 +85,7 @@ export async function openFiles(type, { multiple = false } = {}) {
 export async function saveFile(type, suggestedName, blob) {
     if (namedFiltersSupported) {
         try {
-            const handle = await window.showSaveFilePicker({ id: `xdpcjs-${type}`, suggestedName, types: [FILE_TYPES[type]] });
+            const handle = await window.showSaveFilePicker({ id: `pcjsmanager-${type}`, suggestedName, types: [FILE_TYPES[type]] });
             const writable = await handle.createWritable();
             await writable.write(blob);
             await writable.close();

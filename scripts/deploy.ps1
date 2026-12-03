@@ -4,7 +4,8 @@
 
 .DESCRIPTION
     Uses robocopy /MIR, so files in the target that are not part of the site are DELETED.
-    Repository-only files (.git, scripts, README.md, .gitignore) are not deployed, and the target's disks\n    folder (local disk image mirrors) is left untouched.
+    Repository-only files (.git, scripts, README.md, .gitignore) are not deployed, and the target's disks
+    folder (local disk image mirrors) is left untouched.
     Runs sync-pcjs.ps1 first if pcjs\ does not exist yet (or when -Sync is given).
 
 .EXAMPLE

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Clones or updates local mirrors of the official PCjs disk image repositories (GitHub), and downloads
-    the prepared hard disk images, into a disks folder next to the XDPCJS site.
+    the prepared hard disk images, into a disks folder next to the PCjs Manager site.
 
 .DESCRIPTION
     Layout (matches the paths PCjs uses for its disk servers):
@@ -21,9 +21,9 @@
     these folders are discarded.
 
     The hard disk image list is read from the site's machine definitions (<site>\defs\machines\*.json,
-    where <site> is the destination's parent folder), so it follows the machines XDPCJS offers.
+    where <site> is the destination's parent folder), so it follows the machines PCjs Manager offers.
 
-    At the end, index.json is written: the inventory XDPCJS reads to load mirrored disks locally.
+    At the end, index.json is written: the inventory PCjs Manager reads to load mirrored disks locally.
 
     Bash equivalent: sync-disks.sh.
 
@@ -167,10 +167,10 @@ if (-not $SkipHardDisks) {
     Write-Host "$downloaded downloaded, $present already present."
 }
 
-# ---------- Inventory for XDPCJS ----------
+# ---------- Inventory for PCjs Manager ----------
 
-# index.json tells XDPCJS which collections and hard disk images are available locally; anything not
-# listed keeps loading from pcjs.org. Delete index.json to make XDPCJS ignore the local mirrors.
+# index.json tells PCjs Manager which collections and hard disk images are available locally; anything not
+# listed keeps loading from pcjs.org. Delete index.json to make PCjs Manager ignore the local mirrors.
 $collections = @(Get-ChildItem -LiteralPath $Destination -Directory |
     Where-Object { $_.Name -ne 'harddisks' -and (Test-Path -LiteralPath (Join-Path $_.FullName '.git')) } |
     ForEach-Object { $_.Name } | Sort-Object)

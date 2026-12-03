@@ -11,6 +11,6 @@ survives re-syncing from a newer PCjs clone. Delete a file here once PCjs fixes 
 | `machines/pcx86/ibm/hdc/20mb/pcdos320-win300-ega-at2.xml` | Image moved from `/harddisks/pcx86/sys/dos/ibm/3.20/` to `/harddisks/pcx86/20mb/`. |
 | `machines/pcx86/ibm/hdc/20mb/compaq310-win386201-vga-at2.xml` | Image moved from `/harddisks/pcx86/sys/dos/compaq/3.10/` to `/harddisks/pcx86/20mb/`. |
 
-XDPCJS's own machine definitions (`defs/`) already use the corrected image paths; these patched
+PCjs Manager's own machine definitions (`defs/`) already use the corrected image paths; these patched
 files matter only if a definition references these PCjs components, or if you use the synced
 files with PCjs's own machine XML.

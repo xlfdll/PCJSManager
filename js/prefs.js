@@ -3,7 +3,7 @@
  * the machine page (run.html) read them, so they also apply to machines opened in their own tab.
  */
 
-const KEY = "xdpcjs.prefs.v1";
+const KEY = "pcjsmanager.prefs.v1";
 
 export const DISK_SOURCES = {
     auto: "Automatic",      // local mirror when a disk is mirrored, otherwise pcjs.org

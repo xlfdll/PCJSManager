@@ -23,8 +23,9 @@ import { choiceValue, choiceLabel, findChoice } from "./catalog.js";
 
 export const DRIVE_LETTERS = ["A", "B", "C", "D"];
 export const HARD_DRIVE_LETTERS = ["C", "D"];
-const STORAGE_KEY = "xdpcjs.configs.v1";
-const FILE_FORMAT = "xdpcjs-config";
+const STORAGE_KEY = "pcjsmanager.configs.v1";
+const FILE_FORMAT = "pcjsmanager-config";
+const LEGACY_FILE_FORMAT = "xdpcjs-config";  // configurations exported before the rename from XDPCJS
 const FILE_VERSION = 1;
 
 export function newId() {
@@ -256,10 +257,10 @@ export function exportPayload(configs) {
 export function parseImport(text, catalog) {
     const data = JSON.parse(text);
     let configs;
-    if (data && data.format === FILE_FORMAT && Array.isArray(data.configs)) configs = data.configs;
+    if (data && (data.format === FILE_FORMAT || data.format === LEGACY_FILE_FORMAT) && Array.isArray(data.configs)) configs = data.configs;
     else if (Array.isArray(data)) configs = data;
     else if (data && typeof data === "object" && data.machine) configs = [data];
-    else throw new Error("This file is not an XDPCJS configuration.");
+    else throw new Error("This file is not a PCjs Manager configuration.");
 
     const imported = [];
     const skipped = [];

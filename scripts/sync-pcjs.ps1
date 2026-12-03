@@ -50,7 +50,7 @@ if ($PcjsRepo) {
 }
 else {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $headers = @{ 'User-Agent' = 'XDPCJS-sync'; 'Accept' = 'application/vnd.github.sha' }
+    $headers = @{ 'User-Agent' = 'PCjsManager-sync'; 'Accept' = 'application/vnd.github.sha' }
     try {
         # Windows PowerShell returns this non-JSON response as bytes, PowerShell 7 as text.
         $content = (Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri "https://api.github.com/repos/$GitHubRepo/commits/$Ref").Content

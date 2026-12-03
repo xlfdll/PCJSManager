@@ -5,6 +5,7 @@
  *   run.html#config=<base64url(JSON configuration)>
  */
 
+import "./migrate.js";
 import { loadCatalog, pcjsPath, fetchJSON } from "./catalog.js";
 import { loadLocalDisks, localDiskPath, localizeLibrary } from "./localdisks.js";
 import { buildMachine } from "./machinexml.js";
@@ -159,7 +160,7 @@ function showNotice(message, isError = false) {
 }
 
 function post(type, detail) {
-    if (window.parent !== window) window.parent.postMessage({ source: "xdpcjs-run", type, detail }, location.origin);
+    if (window.parent !== window) window.parent.postMessage({ source: "pcjsmanager-run", type, detail }, location.origin);
 }
 
 function fail(message) {
@@ -172,10 +173,10 @@ function fail(message) {
 async function start() {
     const config = decodeConfig(location.hash);
     if (!config) {
-        fail("No machine configuration was given. Start a machine from the XDPCJS manager.");
+        fail("No machine configuration was given. Start a machine from PCjs Manager.");
         return;
     }
-    document.title = `${config.name || "Machine"} - XDPCJS`;
+    document.title = `${config.name || "Machine"} - PCjs Manager`;
 
     if (typeof window.embedPCx86 !== "function") {
         fail("PCjs failed to load. Run scripts/sync-pcjs.ps1 and deploy again.");
