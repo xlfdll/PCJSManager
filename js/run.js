@@ -6,6 +6,7 @@
  */
 
 import "./migrate.js";
+import "./pcjsfixes.js";
 import { loadCatalog, pcjsPath, fetchJSON } from "./catalog.js";
 import { loadLocalDisks, localDiskPath, localizeLibrary } from "./localdisks.js";
 import { buildMachine } from "./machinexml.js";

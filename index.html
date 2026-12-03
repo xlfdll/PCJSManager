@@ -40,6 +40,10 @@
       <!-- The running machine's Screen tab. Kept outside detailView so re-rendering never reloads it;
            it is shown below the tabs while the running machine's Screen tab is selected. -->
       <section id="runView" class="run" hidden aria-label="Machine screen">
+        <!-- Focus mode only: the way back to the manager's panels. -->
+        <div id="focusBar" class="focus-bar" hidden>
+          <button type="button" class="btn small" id="btnShowPanels" title="Show the manager's panels again">⤡ Show panels</button>
+        </div>
         <iframe id="runFrame" title="Emulated machine" src="about:blank" allow="fullscreen; pointer-lock"></iframe>
       </section>
     </main>

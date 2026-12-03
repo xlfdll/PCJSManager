@@ -137,34 +137,8 @@ function mousePanel() {
 }
 
 /**
- * Focus button (only inside the manager): asks the manager to hide everything but the machine and
- * this column, or to show it all again. The manager answers with the new state.
- */
-function focusButton() {
-    const button = element("button", "status-focus");
-    button.type = "button";
-    const show = on => {
-        button.textContent = on ? "⤡ Show panels" : "⤢ Focus";
-        button.title = on ? "Show the manager's panels again" : "Hide everything except the machine and its lights";
-        button.setAttribute("aria-pressed", on ? "true" : "false");
-    };
-    let on = false;
-    try { on = window.parent.document.body.classList.contains("focus-mode"); } catch { /* not the manager */ }
-    show(on);
-    button.addEventListener("click", () => {
-        window.parent.postMessage({ source: "pcjsmanager-run", type: "toggleFocus" }, location.origin);
-    });
-    window.addEventListener("message", event => {
-        if (event.origin === location.origin && event.data?.source === "pcjsmanager-app" && event.data.type === "focusMode") {
-            show(!!event.data.detail?.on);
-        }
-    });
-    return button;
-}
-
-/**
  * Adds the status column to `stage` (after the machine) once PCjs has built the machine there:
- * the lights panel, the mouse capture panel and, inside the manager, the focus button.
+ * the lights panel and the mouse capture panel.
  * @param {HTMLElement} stage the element that holds the machine (#stage)
  * @param {{floppies: number, hardDisks: number, cdrom: boolean}} drives
  */
@@ -184,7 +158,6 @@ export function mountStatusPanel(stage, drives) {
             column.append(panel);
         }
         column.append(mousePanel());
-        if (window.parent !== window) column.append(focusButton());
         stage.append(column);
         stage.classList.add("has-status");
         return true;

@@ -348,7 +348,11 @@ function renderDetail() {
             // The Screen tab's dot is always there (lit while the machine runs), so it never changes width.
             ? h("span", {}, h("span", { class: "tab-dot", "aria-hidden": "true" }, "●"), " ", tab.label)
             : tab.label)),
-        showScreen && h("span", { id: "runHint", class: "run-hint", "aria-live": "polite" }));
+        showScreen && h("button", {
+            type: "button", class: "btn small focus-btn",
+            title: "Hide everything except the machine and its lights",
+            onclick: () => setFocusMode(true)
+        }, "⤢ Focus"));
     parts.push(tabs);
 
     if (state.tab === "screen") {
@@ -375,7 +379,6 @@ function renderDetail() {
     }
     detail.replaceChildren(...parts);
     fitTitle(detail.querySelector(".config-title-input"));
-    updateRunHint();
 }
 
 /** Apply / Discard under the settings: edits are only saved when applied. */
@@ -872,22 +875,6 @@ async function screenshotMachine() {
     if (await saveFile("screenshot", name, blob)) toast(`Saved screenshot ${name} (${canvas.width}×${canvas.height}).`);
 }
 
-/**
- * Run bar hint next to the machine name. The machine page is same-origin, so its pointer lock
- * (mouse capture, e.g. in Full Screen on EGA/VGA) can be watched from here.
- */
-const RUN_HINT = "Click the screen to type · Esc releases a captured mouse";
-const RUN_HINT_LOCKED = "Mouse captured — press Esc to release";
-
-function updateRunHint() {
-    const hint = $("runHint");
-    if (!hint) return;
-    let locked = false;
-    try { locked = !!$("runFrame").contentDocument?.pointerLockElement; } catch { /* not loaded yet */ }
-    hint.textContent = locked ? RUN_HINT_LOCKED : RUN_HINT;
-    hint.classList.toggle("active", locked);
-}
-
 /** Grows the machine name's text area to fit its (wrapped) text. */
 function fitTitle(area) {
     if (!area) return;
@@ -897,19 +884,12 @@ function fitTitle(area) {
 
 /**
  * Focus mode: only the running machine's screen (the machine and its status column) is shown; the app
- * bar, machine list, machine header and tabs are hidden. Toggled by the machine page's Focus button,
- * which is told the new state so it can update its label.
+ * bar, machine list, machine header and tabs are hidden. Turned on by the Focus button at the end of the
+ * tab row, and off by the Show panels button on the slim bar that replaces them.
  */
 function setFocusMode(on) {
-    if (document.body.classList.contains("focus-mode") === on) return;
     document.body.classList.toggle("focus-mode", on);
-    $("runFrame").contentWindow?.postMessage({ source: "pcjsmanager-app", type: "focusMode", detail: { on } }, location.origin);
-}
-
-function watchRunFrame() {
-    const doc = $("runFrame").contentDocument;
-    if (doc && doc.URL !== "about:blank") doc.addEventListener("pointerlockchange", updateRunHint);
-    updateRunHint();
+    $("focusBar").hidden = !on;
 }
 
 /** Saves the default machine being tried as an editable copy; the running machine keeps going. */
@@ -1540,8 +1520,7 @@ function wireStaticUI() {
     $("btnSettings").addEventListener("click", openSettingsDialog);
 
     window.addEventListener("resize", () => fitTitle(document.querySelector(".config-title-input")));
-    // The machine page reloads on Restart, so re-attach the mouse capture watcher on every load.
-    $("runFrame").addEventListener("load", watchRunFrame);
+    $("btnShowPanels").addEventListener("click", () => setFocusMode(false));
     $("btnSidebar").addEventListener("click", () => setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed")));
     let collapsed = false;
     try { collapsed = localStorage.getItem(SIDEBAR_KEY) === "1"; } catch { /* storage unavailable */ }
@@ -1568,7 +1547,6 @@ function wireStaticUI() {
     window.addEventListener("message", event => {
         if (event.origin !== location.origin || event.data?.source !== "pcjsmanager-run") return;
         if (event.data.type === "error") toast(`Machine failed to start: ${event.data.detail}`, "error");
-        if (event.data.type === "toggleFocus") setFocusMode(!document.body.classList.contains("focus-mode"));
         if (event.data.type === "diskSaved" || event.data.type === "floppyRemembered") {
             // The machine page stored a hard disk from its Save C:/D: button, or remembered a floppy
             // loaded with its drive controls (and updated the saved machine).

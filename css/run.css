@@ -221,8 +221,8 @@ html.embedded .pcx86-machine > h3 { display: none; }
 
 /* ---------- Status column (js/status.js) ---------- */
 
-/* Beside the machine on wide screens; above it on phones. The column holds the lights panel, the
-   mouse capture panel and (inside the manager) the focus button. */
+/* Beside the machine on wide screens; above it on phones. The column holds the lights panel and the
+   mouse capture panel. */
 #stage.has-status { display: flex; align-items: flex-start; justify-content: center; gap: 12px; }
 #stage.has-status > #machine { flex: 0 1 1100px; min-width: 0; }
 
@@ -277,25 +277,10 @@ html:not(.embedded) .status-column { margin-top: 32px; }
 
 .status-hint { margin: 0; color: var(--muted); font: 11.5px/1.35 var(--font); }
 
-.status-focus {
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  color: var(--text);
-  font: 13px var(--font);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.status-focus:hover { border-color: var(--accent); }
-.status-focus:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.status-focus[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-
 @media (max-width: 760px) {
   #stage.has-status { flex-direction: column; align-items: stretch; gap: 8px; }
   #stage.has-status > #machine { flex: none; }
-  /* Above the machine: the lights panel as a full-width row, then a thin mouse strip beside the button. */
+  /* Above the machine: the lights panel as a full-width row, then a thin mouse strip. */
   .status-column {
     order: -1; position: static; margin-top: 0 !important;
     width: auto;
@@ -310,5 +295,4 @@ html:not(.embedded) .status-column { margin-top: 32px; }
   .status-group { display: flex; align-items: center; gap: 8px; }
   .status-group h2 { margin: 0; }
   .status-lights { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
-  .status-focus { height: auto; }
 }
