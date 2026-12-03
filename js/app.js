@@ -8,7 +8,9 @@ import {
     DRIVE_LETTERS, HARD_DRIVE_LETTERS, configStore, createConfig, presetConfigs, normalizeSettings, defaultSettings,
     summarize, exportPayload, parseImport, safeFileName
 } from "./settings.js";
-import { loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage, getLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
+import {
+    loadLibrary, fitsDrive, listLocalImages, addLocalImage, deleteLocalImage, getLocalImage, isDiscImage, MAX_FLOPPY_IMAGE, MAX_DISC_IMAGE
+} from "./disks.js";
 import { buildPackage, importPackage, isPackageFile, PACKAGE_EXTENSION } from "./package.js";
 import { buildMachine, familySupported } from "./machinexml.js";
 import { encodeConfig } from "./share.js";
@@ -630,19 +632,21 @@ function renderCdrom(config, def) {
         " ATAPI CD-ROM drive");
     nodes.push(h("div", { class: "field" }, h("span", { class: "label" }, "Drive"), h("div", { class: "control checks" }, enabled)));
     if (cd.enabled) {
-        const current = cd.media.type === "library" ? cd.media.path : "";
-        const disc = h("select", {
-            "aria-label": "Disc in the CD-ROM drive",
-            onchange: event => updateSettings(s => {
-                const chosen = def.cdrom.discs.find(d => d.path === event.target.value);
-                s.cdrom = { ...s.cdrom, media: chosen ? { type: "library", name: chosen.name, path: chosen.path } : { type: "none" } };
-            })
-        },
-        h("option", { value: "", selected: !current }, "(no disc)"),
-        def.cdrom.discs.map(d => h("option", { value: d.path, selected: d.path === current }, d.name)));
-        nodes.push(field("Disc at startup", disc,
-            "PCjs CD-ROMs load from pcjs.org on demand. DOS needs a CD-ROM driver and MSCDEX on its boot disk: " +
-            "the prepared “PC DOS 3.30 with Windows 3.10 (VGA)” hard disk has both."));
+        const row = h("tr", {},
+            h("th", { scope: "row", class: "nowrap" }, "CD-ROM"),
+            h("td", { class: "media-cell" }, cd.media.type === "none" ? h("span", { class: "muted" }, "(no disc)") : mediaLabel(cd.media)),
+            h("td", { class: "row-actions" },
+                h("button", { type: "button", class: "btn small", onclick: () => openDiskDialog({ kind: "cdrom" }) }, "Choose…"),
+                h("button", {
+                    type: "button", class: "btn small", disabled: cd.media.type === "none",
+                    onclick: () => updateSettings(s => { s.cdrom = { ...s.cdrom, media: { type: "none" } }; })
+                }, "Eject")));
+        nodes.push(h("table", { class: "drives" },
+            h("thead", {}, h("tr", {}, h("th", {}, "Drive"), h("th", {}, "Disc at startup"), h("th", {}, h("span", { class: "sr-only" }, "Actions")))),
+            h("tbody", {}, row)));
+        nodes.push(h("p", { class: "hint" },
+            "Choose one of PCjs's CD-ROMs, or upload your own CD-ROM image (.iso) to this browser. ",
+            "DOS needs a CD-ROM driver and MSCDEX on its boot disk: the prepared “PC DOS 3.30 with Windows 3.10 (VGA)” hard disk has both."));
     }
     return nodes;
 }
@@ -1169,10 +1173,13 @@ function addListKeydown(event) {
 
 /* ---------- Disk dialog ---------- */
 
-/** Describes the drive the disk dialog is choosing for: {kind: "floppy", letter} or {kind: "hdd", index}. */
+/** Describes the drive the disk dialog is choosing for: {kind: "floppy", letter}, {kind: "hdd", index} or {kind: "cdrom"}. */
 function driveInfo(target = state.dialogDrive) {
     const config = currentConfig();
     const def = machineDef(config);
+    if (target.kind === "cdrom") {
+        return { config, def, type: null, letter: "", label: "ATAPI CD-ROM drive" };
+    }
     if (target.kind === "hdd") {
         const disk = config.settings.hardDisks[target.index];
         const type = def.hdc.driveTypes.find(t => t.value === disk?.driveType);
@@ -1187,26 +1194,35 @@ async function openDiskDialog(target) {
     state.dialogDrive = target;
     const { letter, label } = driveInfo(target);
     const hdd = target.kind === "hdd";
-    $("diskDialogTitle").textContent = hdd ? `Hard disk ${letter}:` : `Disk for drive ${letter}:`;
+    const cdrom = target.kind === "cdrom";
+    $("diskDialogTitle").textContent = cdrom ? "CD-ROM drive" : hdd ? `Hard disk ${letter}:` : `Disk for drive ${letter}:`;
     $("diskDialogSub").textContent = label;
-    $("libraryTab").textContent = hdd ? "PCjs disk images" : "PCjs library";
-    $("libraryNote").textContent = libraryNote(hdd);
+    $("libraryTab").textContent = cdrom ? "PCjs CD-ROMs" : hdd ? "PCjs disk images" : "PCjs library";
+    $("libraryNote").textContent = libraryNote(target.kind);
+    $("btnUpload").textContent = cdrom ? "Upload CD-ROM image…" : "Upload image…";
+    // PCjs reads a CD-ROM as a folder of pieces, not one file, so a URL to an image can't be used there.
+    $("urlTab").hidden = cdrom;
+    $("diskSearch").placeholder = cdrom ? "Search, e.g. Bookshelf" : hdd ? "Search, e.g. Windows" : "Search, e.g. PC DOS 2.00";
+    $("diskSearch").setAttribute("aria-label", cdrom ? "Search PCjs CD-ROMs" : hdd ? "Search prepared hard disk images" : "Search the PCjs diskette library");
     $("diskSearch").value = "";
     $("diskURL").value = "";
     $("diskDialog").showModal();
-    setDialogTab(state.dialogTab);      // after showModal(), which moves focus to the first button
+    // after showModal(), which moves focus to the first button
+    setDialogTab(cdrom && state.dialogTab === "url" ? "library" : state.dialogTab);
     await Promise.all([refreshLibrary(), refreshLocalImages()]);
 }
 
 /** Explains where the picker's disks come from under the current disk source setting. */
-function libraryNote(hdd) {
+function libraryNote(kind) {
     const local = state.localDisks;
+    const hdd = kind === "hdd";
     const typeNote = hdd ? " Choosing a prepared image also sets the drive type it needs." : "";
     if (local?.offline) {
         return (local.missing
             ? "Offline mode, but this site has no local disk mirror, so no library disks are available."
             : "Offline mode: only disks in this site's local mirror are listed.") + typeNote;
     }
+    if (kind === "cdrom") return "PCjs CD-ROMs are read from pcjs.org piece by piece while the machine uses them.";
     const remote = hdd ? "Prepared hard disk images are downloaded from harddisks.pcjs.org" : "Library disks are downloaded from pcjs.org";
     const mirror = local ? " unless marked “This server” (this site's local mirror)" : "";
     return `${remote}${mirror} when the machine starts.${typeNote}`;
@@ -1227,7 +1243,9 @@ function setDialogTab(tab) {
 function insertMedia(media, driveType) {
     const target = state.dialogDrive;
     updateSettings(s => {
-        if (target.kind === "hdd") {
+        if (target.kind === "cdrom") {
+            s.cdrom = { ...s.cdrom, media };
+        } else if (target.kind === "hdd") {
             s.hardDisks[target.index].media = media;
             if (driveType !== undefined) s.hardDisks[target.index].driveType = driveType;
         } else {
@@ -1239,7 +1257,7 @@ function insertMedia(media, driveType) {
 
 async function refreshLibrary() {
     const list = $("libraryList");
-    if (state.dialogDrive?.kind === "hdd") {
+    if (state.dialogDrive?.kind === "hdd" || state.dialogDrive?.kind === "cdrom") {
         renderLibrary();
         return;
     }
@@ -1273,10 +1291,28 @@ function renderHardDiskImages() {
     $("libraryList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No matching disk images.")]));
 }
 
+/** PCjs CD-ROMs listed in the machine definition. */
+function renderLibraryDiscs() {
+    const { def } = driveInfo();
+    const terms = $("diskSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const discs = (def.cdrom?.discs || []).filter(disc => isAllowedDisk(disc.path, state.localDisks)
+        && terms.every(term => disc.name.toLowerCase().includes(term)));
+    const items = discs.map(disc => h("li", {},
+        h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "library", name: disc.name, path: disc.path }) },
+            h("span", {}, disc.name),
+            h("span", { class: "tags" }, isLocalDisk(disc.path, state.localDisks) && h("span", { class: "tag local" }, "This server")))));
+    $("libraryCount").textContent = `${discs.length} PCjs CD-ROM${discs.length === 1 ? "" : "s"}.`;
+    $("libraryList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, "No matching CD-ROMs.")]));
+}
+
 function renderLibrary() {
     if (!state.dialogDrive) return;
     if (state.dialogDrive.kind === "hdd") {
         renderHardDiskImages();
+        return;
+    }
+    if (state.dialogDrive.kind === "cdrom") {
+        renderLibraryDiscs();
         return;
     }
     if (!state.library) return;
@@ -1309,10 +1345,17 @@ async function refreshLocalImages() {
 }
 
 function renderLocalImages() {
-    const hdd = state.dialogDrive?.kind === "hdd";
-    // Floppy drives only list floppy-sized images; hard disks list everything.
-    const images = hdd ? state.localImages : state.localImages.filter(image => image.size <= MAX_FLOPPY_IMAGE);
-    const hiddenCount = state.localImages.length - images.length;
+    const kind = state.dialogDrive?.kind;
+    // CD-ROM drives list CD-ROM images (.iso) only; floppy drives list floppy-sized disk images; hard disks
+    // list every disk image.
+    const discImages = state.localImages.filter(image => isDiscImage(image.name));
+    const diskImages = state.localImages.filter(image => !isDiscImage(image.name));
+    let images = kind === "cdrom" ? discImages : diskImages;
+    let hiddenCount = 0;
+    if (kind === "floppy") {
+        images = diskImages.filter(image => image.size <= MAX_FLOPPY_IMAGE);
+        hiddenCount = diskImages.length - images.length;
+    }
     const items = images.map(image => h("li", { class: "local-row" },
         h("button", { type: "button", class: "pick", onclick: () => insertMedia({ type: "local", id: image.id, name: image.name }) },
             h("span", {}, image.name), h("span", { class: "tag" }, formatSize(image.size))),
@@ -1320,7 +1363,7 @@ function renderLocalImages() {
             type: "button", class: "btn small", "aria-label": `Download ${image.name}`, title: "Save a copy of this image as a file",
             onclick: async () => {
                 const record = await getLocalImage(image.id);
-                if (record) await saveFile("diskImage", image.name, record.blob);
+                if (record) await saveFile(isDiscImage(image.name) ? "discImage" : "diskImage", image.name, record.blob);
             }
         }, "Download"),
         h("button", {
@@ -1333,15 +1376,19 @@ function renderLocalImages() {
             }
         }, "Delete")));
     if (hiddenCount) items.push(h("li", { class: "muted" }, `${hiddenCount} larger image${hiddenCount === 1 ? " is" : "s are"} hidden here (hard disk sized).`));
-    $("localList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, hdd
-        ? "No local images yet. Upload a raw hard disk image (.img) whose size matches the drive type."
-        : "No local images yet. Upload a floppy image (.img, .ima, .dsk, or a PCjs .json image).")]));
+    const empty = {
+        cdrom: `No CD-ROM images yet. Upload an ISO image (.iso, up to ${MAX_DISC_IMAGE / 1024 / 1024} MB).`,
+        hdd: "No local images yet. Upload a raw hard disk image (.img) whose size matches the drive type.",
+        floppy: "No local images yet. Upload a floppy image (.img, .ima, .dsk, or a PCjs .json image)."
+    };
+    $("localList").replaceChildren(...(items.length ? items : [h("li", { class: "muted" }, empty[kind] || empty.floppy)]));
 }
 
 async function uploadImages(files) {
     let last = null;
     for (const file of files) {
         try {
+            if (file.size > 32 * 1024 * 1024) toast(`Storing "${file.name}" in this browser…`);
             last = await addLocalImage(file);
             toast(`Stored "${file.name}" in this browser.`);
         } catch (error) {
@@ -1469,7 +1516,7 @@ function wireStaticUI() {
     }
     $("diskSearch").addEventListener("input", renderLibrary);
     $("btnUpload").addEventListener("click", async () => {
-        const files = await openFiles("diskImage", { multiple: true });
+        const files = await openFiles(state.dialogDrive?.kind === "cdrom" ? "discImage" : "diskImage", { multiple: true });
         if (files.length) await uploadImages(files);
     });
     $("urlForm").addEventListener("submit", event => {

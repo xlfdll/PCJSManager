@@ -16,7 +16,7 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   default without saving it.
 - **Hardware settings**: BIOS, ROM BASIC, CPU and speed, math coprocessor, memory, video adapter,
   keyboard controls, serial mouse, floppy drives (count and type), hard disks (count and drive type),
-  an ATAPI CD-ROM drive with a PCjs disc (AT-class machines), a Sound Blaster 1.5 / 2.0 / Pro (port,
+  an ATAPI CD-ROM drive (AT-class machines), a Sound Blaster 1.5 / 2.0 / Pro (port,
   IRQ, DMA), serial/parallel ports, PC speaker, auto-start and keys typed at startup. DIP switches (PC, XT) and CMOS
   settings (AT, DeskPro) are derived from these settings.
 - **Disk images** per drive:
@@ -26,10 +26,17 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   - your own images uploaded into the browser (IndexedDB; never sent to the server; up to 256 MB, so
     hard disk images saved from a machine can be uploaded again),
   - any URL (raw `.img` or PCjs `.json` image; other servers must allow CORS).
+- **CD-ROM discs**: one of PCjs's CD-ROMs (read from pcjs.org piece by piece while the machine uses them),
+  or your own CD-ROM image (`.iso`, up to 900 MB) uploaded into the browser. PCjs reads a CD-ROM as
+  32 KB pieces (`<disc>/x00000`, `x00001`, ...) rather than as one file, so on the machine page
+  `js/localdisc.js` replaces `XMLHttpRequest` with a version that answers requests under `local-disc/`
+  by slicing those pieces out of the stored image; every other request goes out unchanged. (A service
+  worker could do the same, but browsers only allow those on HTTPS sites and localhost.) DOS needs a
+  CD-ROM driver and MSCDEX on its boot disk.
 - **Machine packages** (`.pcjsmachine`, *More ▾ → Export machine package*): one file holding a complete
   custom machine to move to another browser or PC: its configuration plus every hard disk image,
   embedded whatever its source (this browser, the local mirror, pcjs.org or a URL). Floppies are not
-  included (library and URL floppies stay references). *Import…* takes packages and configuration
+  included (library and URL floppies stay references), nor is a CD-ROM image stored in the browser. *Import…* takes packages and configuration
   files; a package's hard disks are stored in the importing browser. The format is a plain ZIP:
   `machine.json` (`{format: "pcjsmanager-machine", version: 1, machine: {name, machine, settings}}`, with
   hard disk media `{type: "package", file}`) and `disks/C.img` / `disks/D.img`.
@@ -89,6 +96,8 @@ js/
   settings.js       configuration defaults, validation, storage, import/export
   machinexml.js     builds PCjs machine XML; machine families (DIP switch logic) live here
   disks.js          PCjs diskette library + local images (IndexedDB)
+  localdisc.js      serves stored CD-ROM images (.iso) to PCjs in 32 KB pieces (machine page)
+  migrate.js        carries over data saved under the old XDPCJS name
   share.js          configuration <-> URL hash
   files.js          open/save dialogs with named file type filters
   package.js        .pcjsmachine machine packages (build / import)
@@ -175,9 +184,6 @@ Options that the UI does not place on a specific tab appear on the *Machine* tab
 
 ## Notes
 
-- **CD-ROMs** are not configurable yet. PCjs reads CD-ROMs as pre-split chunk files from a server folder rather than from a single `.iso`
-  file, so a local ISO would need a conversion step (or a service worker that serves the chunks from
-  the file).
 - **Disk changes** made inside a running machine are lost when it stops; use the machine's Save
   buttons to download a disk image and upload it under Local images.
 - **Fixing PCjs files**: put a corrected copy under `pcjs-patches/` at the same path as in PCjs; see

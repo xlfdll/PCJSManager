@@ -8,7 +8,8 @@
  *
  * Hard disks are always embedded, whatever their source (an image stored in this browser, the local
  * disk mirror, pcjs.org or a URL); blank drives stay blank. Floppies are not included: library and
- * URL floppies stay references, and floppy images stored in this browser are left out.
+ * URL floppies stay references, and floppy images stored in this browser are left out. So is a CD-ROM
+ * image stored in this browser (a PCjs CD-ROM stays a reference).
  */
 
 import { createConfig, newId, HARD_DRIVE_LETTERS } from "./settings.js";
@@ -75,6 +76,10 @@ export async function buildPackage(config, runtime, progress = () => {}) {
             settings.media[letter] = { type: "none" };
             notes.push(`Floppy ${letter}: ("${media.name}") is stored in this browser and was left out.`);
         }
+    }
+    if (settings.cdrom?.media?.type === "local") {
+        notes.push(`The CD-ROM image "${settings.cdrom.media.name}" is stored in this browser and was left out.`);
+        settings.cdrom.media = { type: "none" };
     }
 
     for (let i = 0; i < (settings.hardDisks || []).length; i++) {

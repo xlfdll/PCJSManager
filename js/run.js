@@ -10,6 +10,7 @@ import { loadCatalog, pcjsPath, fetchJSON } from "./catalog.js";
 import { loadLocalDisks, localDiskPath, localizeLibrary } from "./localdisks.js";
 import { buildMachine } from "./machinexml.js";
 import { localImageURL, addLocalImage, getLocalImage, deleteLocalImage, MAX_FLOPPY_IMAGE } from "./disks.js";
+import { localDiscPath } from "./localdisc.js";
 import { decodeConfig } from "./share.js";
 import { configStore, HARD_DRIVE_LETTERS, DRIVE_LETTERS } from "./settings.js";
 
@@ -185,7 +186,7 @@ async function start() {
 
     const catalog = await loadCatalog();
     const offlineSkipped = [];
-    const options = { resolveLocal: localImageURL, ...await localDiskOptions(catalog.runtime, offlineSkipped) };
+    const options = { resolveLocal: localImageURL, resolveLocalDisc: localDiscPath, ...await localDiskOptions(catalog.runtime, offlineSkipped) };
     const machine = await buildMachine(catalog, config, options);
     const notes = [...machine.warnings];
     if (offlineSkipped.length) {

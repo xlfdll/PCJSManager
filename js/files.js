@@ -27,6 +27,10 @@ export const FILE_TYPES = {
     diskImage: {
         description: "Disk Images",
         accept: { "application/octet-stream": [".img", ".ima", ".dsk", ".flp", ".vfd", ".json"] }
+    },
+    discImage: {
+        description: "CD-ROM Images",
+        accept: { "application/x-iso9660-image": [".iso"] }
     }
 };
 

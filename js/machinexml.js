@@ -227,6 +227,8 @@ async function mediaPath(media, options, warnings, label) {
  * @param {object} config  configuration ({machine, name, settings})
  * @param {object} [options]
  * @param {(id: string) => Promise<string|null>} [options.resolveLocal] returns a loadable URL for a local image
+ * @param {(id: string) => Promise<string|null>} [options.resolveLocalDisc] returns the PCjs disc path for a
+ *        CD-ROM image stored in this browser
  * @param {(path: string) => string} [options.mapDiskPath] maps PCjs disk paths (e.g. to a local mirror)
  * @param {string} [options.diskettesURL] replaces the PCjs diskette library URL (e.g. a localized copy)
  * @param {string} [options.diskServer] replaces the default diskette server path
@@ -322,7 +324,15 @@ export async function buildMachine(catalog, config, options = {}) {
     // own CD-ROM machine. DOS needs a CD-ROM driver and MSCDEX on its boot disk to use it.
     if (def.cdrom && settings.cdrom?.enabled) {
         const drive = { name: "CD-ROM", type: 0 };
-        const path = await mediaPath(settings.cdrom.media, options, warnings, "the CD-ROM drive");
+        const media = settings.cdrom.media;
+        let path;
+        if (media?.type === "local") {
+            // A CD-ROM image stored in this browser, served piece by piece (see localdisc.js).
+            path = options.resolveLocalDisc ? await options.resolveLocalDisc(media.id) : null;
+            if (!path) warnings.push(`CD-ROM image "${media.name}" is not stored in this browser; the CD-ROM drive will be empty.`);
+        } else {
+            path = await mediaPath(media, options, warnings, "the CD-ROM drive");
+        }
         if (path) drive.path = path;
         out.push(`<hdc${attrs({ id: def.cdrom.id || "cdrom", type: def.cdrom.type || "ATAPI", drives: JSON.stringify([drive]) })}/>`);
     }

@@ -189,8 +189,9 @@ async function withStore(mode, action) {
     try {
         return await new Promise((resolve, reject) => {
             const tx = db.transaction(STORE, mode);
-            const result = action(tx.objectStore(STORE));
-            tx.oncomplete = () => resolve(result.result ?? result);
+            const request = action(tx.objectStore(STORE));
+            // request.result is undefined when get() finds nothing; return that, not the request.
+            tx.oncomplete = () => resolve(request.result);
             tx.onerror = () => reject(tx.error);
             tx.onabort = () => reject(tx.error);
         });
@@ -204,6 +205,17 @@ export const MAX_FLOPPY_IMAGE = 2949120;
 
 /** Largest local image accepted. PCjs keeps a whole disk image in memory, so keep this modest. */
 export const MAX_LOCAL_IMAGE = 256 * 1024 * 1024;
+
+/**
+ * Largest CD-ROM image (.iso) accepted: a 99-minute CD holds about 870 MB. CD-ROM images are read piece by
+ * piece while the machine uses them (see localdisc.js), so they are not held in memory.
+ */
+export const MAX_DISC_IMAGE = 900 * 1024 * 1024;
+
+/** True for a CD-ROM image (by file name). CD-ROM images are offered only for CD-ROM drives. */
+export function isDiscImage(name) {
+    return /\.iso$/i.test(name || "");
+}
 
 /** Lists stored images (metadata only). */
 export async function listLocalImages() {
@@ -220,8 +232,10 @@ export async function listLocalImages() {
  *        saved from a running machine or imported from a package), so a later save can replace it
  */
 export async function addLocalImage(file, origin) {
-    if (file.size > MAX_LOCAL_IMAGE) {
-        throw new Error(`${file.name} is ${Math.round(file.size / 1024 / 1024)} MB; local images are limited to ${MAX_LOCAL_IMAGE / 1024 / 1024} MB.`);
+    const disc = isDiscImage(file.name);
+    const limit = disc ? MAX_DISC_IMAGE : MAX_LOCAL_IMAGE;
+    if (file.size > limit) {
+        throw new Error(`${file.name} is ${Math.round(file.size / 1024 / 1024)} MB; ${disc ? "CD-ROM images" : "local images"} are limited to ${limit / 1024 / 1024} MB.`);
     }
     const record = {
         id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
