@@ -90,7 +90,7 @@ function keyboardLights(machine) {
     const items = [];
     for (const led of machine.querySelectorAll(".pcx86-video .pcjs-led")) {
         const name = led.previousElementSibling?.textContent.trim() || "?";
-        const copy = light(name, `${name} Lock`);
+        const copy = light(`${name} Lock`, `${name} Lock`);
         const sync = () => {
             // PCjs writes "#00ff00" (on) or "#000000" (off).
             if (/rgb\(0, 255, 0\)|#00ff00/i.test(led.style.backgroundColor)) copy.dataset.state = "on";
@@ -111,9 +111,10 @@ function driveLights(drives) {
         lights.set(key, { element: node, mode: null, until: 0 });
         items.push(node);
     };
-    for (let i = 0; i < drives.floppies; i++) add(DRIVE_LETTERS[i], `${DRIVE_LETTERS[i]}:`, `Floppy drive ${DRIVE_LETTERS[i]}:`);
-    for (let i = 0; i < drives.hardDisks; i++) add(HARD_DRIVE_LETTERS[i], `${HARD_DRIVE_LETTERS[i]}:`, `Hard disk ${HARD_DRIVE_LETTERS[i]}:`);
-    if (drives.cdrom) add("CD", "CD", "CD-ROM drive");
+    // Labeled by drive, not by DOS letter (DOS may assign letters differently, e.g. to partitions).
+    for (let i = 0; i < drives.floppies; i++) add(DRIVE_LETTERS[i], `Floppy ${i + 1}`, `Floppy drive ${i + 1} (${DRIVE_LETTERS[i]}:)`);
+    for (let i = 0; i < drives.hardDisks; i++) add(HARD_DRIVE_LETTERS[i], `HDD ${i + 1}`, `Hard disk ${i + 1} (${HARD_DRIVE_LETTERS[i]}:)`);
+    if (drives.cdrom) add("CD", "CD-ROM", "CD-ROM drive");
     return items;
 }
 

@@ -54,7 +54,7 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   (`?` for help; e.g. `r` registers, `u` unassemble, `d` dump, `bp` breakpoints), output, live registers
   and flags matching the CPU (8088/8086, 80286 or 80386 panel), and Run / Step / Reset.
 - **Status panel** beside the machine (above it on phones): the keyboard's Caps / Num / Scroll lights and
-  an activity light per drive (A:, B:, C:, D:, CD; green while reading, amber while writing). PCjs has
+  an activity light per drive (Floppy 1/2, HDD 1/2, CD-ROM; green while reading, amber while writing). PCjs has
   no hard disk activity signal, so `js/status.js` hooks the read/write methods of PCjs's FDC and HDC
   classes. That needs PCjs's uncompiled build (`pcx86-uncompiled.js`, which also has the debugger), so
   every machine loads it: 3.6 MB instead of 0.5 MB, and measured just as fast (about 225 MHz either way
