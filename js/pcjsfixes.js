@@ -8,10 +8,14 @@
  *    again, and the host cursor stays visible next to the machine's own. Now a refusal clears that state,
  *    so the next click on the screen asks again.
  *
- * 2. The host cursor came back for good. When the serial mouse is turned off and on again (Windows/386
- *    does this, e.g. around DOS sessions), Mouse.releaseAll() shows the host cursor over the screen, but
- *    releaseMouse() reports nothing released, so captureAll() thinks the screen is still captured and never
- *    hides the cursor again. Now captureAll() always hides it.
+ * 2. Two cursors while the mouse is free. Without a pointer lock, PCjs hides the host cursor over the screen
+ *    and moves the machine's mouse by the host cursor's movement, so the two drift apart; and once the serial
+ *    mouse was turned off and on again (Windows/386 does this, e.g. around DOS sessions), the host cursor came
+ *    back for good next to the machine's (releaseMouse() reports nothing released, so captureAll() never hid
+ *    it again). Now, on displays that capture the mouse on a click (autoLock: the EGA/VGA ones), a free mouse
+ *    works like a virtual machine's: the host cursor stays visible over the screen and the machine's mouse
+ *    ignores it until a click captures it. Displays without autoLock keep PCjs's behavior (cursor hidden over
+ *    the screen, the machine's mouse following it), since their mouse is never captured.
  */
 
 /* global Videox86, Mouse */
@@ -51,12 +55,28 @@ if (VideoClass?.prototype.lockPointer) {
     document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement) pendingLocks.clear(); });
 }
 
-/* ---------- 2. Host cursor over the screen ---------- */
+/* ---------- 2. A free mouse ---------- */
 
-if (MouseClass?.prototype.captureAll) {
+/** True if a click on the screen captures this mouse (pointer lock available, display with autoLock). */
+function capturesOnClick(mouse) {
+    const video = mouse.aVideo?.[0];
+    return mouse.fLocked !== null && !!(video?.fAutoLock && video.inputScreen?.lockPointer);
+}
+
+if (MouseClass?.prototype.captureAll && MouseClass.prototype.processMouseEvent) {
     const captureAll = MouseClass.prototype.captureAll;
     MouseClass.prototype.captureAll = function () {
         captureAll.call(this);
-        for (const screen of this.aScreens || []) screen.style.cursor = "none";
+        // A pointer lock hides the cursor by itself; without one, it is hidden only if it drives the machine's mouse.
+        for (const screen of this.aScreens || []) screen.style.cursor = capturesOnClick(this) ? "default" : "none";
+    };
+    const processMouseEvent = MouseClass.prototype.processMouseEvent;
+    MouseClass.prototype.processMouseEvent = function (event, fDown) {
+        // Moves of a free mouse are ignored; clicks still go through (the first one captures the mouse).
+        if (fDown === undefined && !this.fLocked && capturesOnClick(this)) {
+            this.xMouse = this.yMouse = -1;     // start the next (captured) movement afresh
+            return;
+        }
+        return processMouseEvent.call(this, event, fDown);
     };
 }

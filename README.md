@@ -112,7 +112,7 @@ js/
   prefs.js          app-wide preferences (Settings popup), kept in localStorage
   run.js            run.html logic
   status.js         status panel beside the machine: keyboard and drive activity lights (machine page)
-  pcjsfixes.js      fixes for PCjs mouse capture (refused pointer lock, host cursor coming back)
+  pcjsfixes.js      fixes for PCjs mouse capture (refused pointer lock; a free mouse acts like a VM's)
 css/theme.css       color tokens shared by both pages (light/dark)
 defs/
   catalog.json      PCjs runtime paths, machine definition list, built-in presets
