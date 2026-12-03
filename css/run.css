@@ -219,28 +219,34 @@ html.embedded .pcx86-machine > h3 { display: none; }
 }
 .pcx86-machine .pcjs-label-right, .pcx86-machine .pcjs-label { color: var(--muted); }
 
-/* ---------- Status panel (js/status.js) ---------- */
+/* ---------- Status column (js/status.js) ---------- */
 
-/* Beside the machine on wide screens; above it, as a row, on phones. */
+/* Beside the machine on wide screens; above it on phones. The column holds the lights panel, the
+   mouse capture panel and (inside the manager) the focus button. */
 #stage.has-status { display: flex; align-items: flex-start; justify-content: center; gap: 12px; }
 #stage.has-status > #machine { flex: 0 1 1100px; min-width: 0; }
 
 /* The panel shows PCjs's keyboard lights, so the copies in the display's title bar are hidden. */
 #stage.has-status .pcx86-video .pcx86-control:has(> .pcjs-led) { display: none; }
 
-.status-panel {
+.status-column {
   flex: 0 0 auto;
   position: sticky; top: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  width: 118px;
+}
+/* Outside the manager the machine name sits above the chassis, so the column starts level with it. */
+html:not(.embedded) .status-column { margin-top: 32px; }
+
+.status-panel {
   display: flex; flex-direction: column; gap: 14px;
-  min-width: 92px;
   padding: 10px 12px 12px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: var(--shadow);
 }
-/* Inside the manager the run bar shows the machine name, so the machine starts at the top. */
-html:not(.embedded) .status-panel { margin-top: 32px; }
+.mouse-panel { gap: 4px; }
 
 .status-group h2 {
   margin: 0 0 6px;
@@ -269,15 +275,40 @@ html:not(.embedded) .status-panel { margin-top: 32px; }
 .status-light[data-state="read"] .status-dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 .status-light[data-state="write"] .status-dot { background: var(--led-write); box-shadow: 0 0 6px var(--led-write); }
 
+.status-hint { margin: 0; color: var(--muted); font: 11.5px/1.35 var(--font); }
+
+.status-focus {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 13px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.status-focus:hover { border-color: var(--accent); }
+.status-focus:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.status-focus[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
 @media (max-width: 760px) {
   #stage.has-status { flex-direction: column; align-items: stretch; gap: 8px; }
   #stage.has-status > #machine { flex: none; }
-  .status-panel {
+  /* Above the machine: the lights panel as a full-width row, then a thin mouse strip beside the button. */
+  .status-column {
     order: -1; position: static; margin-top: 0 !important;
+    width: auto;
+    flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 6px;
+  }
+  .status-panel {
+    flex: 1 1 100%;
     flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 16px;
     padding: 6px 10px;
   }
+  .mouse-panel { flex: 1 1 0; gap: 4px 12px; padding: 4px 10px; }
   .status-group { display: flex; align-items: center; gap: 8px; }
   .status-group h2 { margin: 0; }
   .status-lights { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
+  .status-focus { height: auto; }
 }

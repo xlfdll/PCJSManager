@@ -118,8 +118,53 @@ function driveLights(drives) {
     return items;
 }
 
+/** Mouse capture (pointer lock, e.g. in Full Screen on EGA/VGA): whether it is captured, and how to release it. */
+function mousePanel() {
+    const state = light("Free", "Mouse capture");
+    const hint = element("p", "status-hint");
+    const panel = element("aside", "status-panel mouse-panel", group("Mouse", [state]), hint);
+    panel.setAttribute("aria-label", "Mouse capture");
+    panel.setAttribute("aria-live", "polite");
+    const sync = () => {
+        const captured = !!document.pointerLockElement;
+        state.querySelector(".status-label").textContent = captured ? "Captured" : "Free";
+        if (captured) state.dataset.state = "on"; else delete state.dataset.state;
+        hint.textContent = captured ? "Esc releases it" : "Click the screen to type";
+    };
+    sync();
+    document.addEventListener("pointerlockchange", sync);
+    return panel;
+}
+
 /**
- * Adds the status panel to `stage` (after the machine) once PCjs has built the machine there.
+ * Focus button (only inside the manager): asks the manager to hide everything but the machine and
+ * this column, or to show it all again. The manager answers with the new state.
+ */
+function focusButton() {
+    const button = element("button", "status-focus");
+    button.type = "button";
+    const show = on => {
+        button.textContent = on ? "⤡ Show panels" : "⤢ Focus";
+        button.title = on ? "Show the manager's panels again" : "Hide everything except the machine and its lights";
+        button.setAttribute("aria-pressed", on ? "true" : "false");
+    };
+    let on = false;
+    try { on = window.parent.document.body.classList.contains("focus-mode"); } catch { /* not the manager */ }
+    show(on);
+    button.addEventListener("click", () => {
+        window.parent.postMessage({ source: "pcjsmanager-run", type: "toggleFocus" }, location.origin);
+    });
+    window.addEventListener("message", event => {
+        if (event.origin === location.origin && event.data?.source === "pcjsmanager-app" && event.data.type === "focusMode") {
+            show(!!event.data.detail?.on);
+        }
+    });
+    return button;
+}
+
+/**
+ * Adds the status column to `stage` (after the machine) once PCjs has built the machine there:
+ * the lights panel, the mouse capture panel and, inside the manager, the focus button.
  * @param {HTMLElement} stage the element that holds the machine (#stage)
  * @param {{floppies: number, hardDisks: number, cdrom: boolean}} drives
  */
@@ -132,10 +177,15 @@ export function mountStatusPanel(stage, drives) {
         if (keys.length) groups.push(group("Keyboard", keys));
         const disks = driveLights(drives);
         if (disks.length) groups.push(group("Drives", disks));
-        if (!groups.length) return true;
-        const panel = element("aside", "status-panel", ...groups);
-        panel.setAttribute("aria-label", "Machine status");
-        stage.append(panel);
+        const column = element("div", "status-column");
+        if (groups.length) {
+            const panel = element("aside", "status-panel", ...groups);
+            panel.setAttribute("aria-label", "Machine status");
+            column.append(panel);
+        }
+        column.append(mousePanel());
+        if (window.parent !== window) column.append(focusButton());
+        stage.append(column);
         stage.classList.add("has-status");
         return true;
     };

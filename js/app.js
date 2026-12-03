@@ -256,6 +256,7 @@ function renderDetail() {
     // The machine's frame lives outside detailView (so it is never reloaded) and is shown below the tabs.
     $("runView").hidden = !showScreen;
     document.body.classList.toggle("running", showScreen);
+    if (!showScreen) setFocusMode(false);
     // A selected machine always uses the full width (the Screen tab needs it), so the header buttons and
     // the tabs keep their place whichever tab is shown and whether or not the machine is running.
     detail.classList.toggle("wide", !!config);
@@ -300,16 +301,23 @@ function renderDetail() {
 
     const header = h("div", { class: "detail-head" },
         h("div", { class: "title-block" },
-            h("input", {
+            // A one-line text area rather than an input, so a long name wraps instead of running under the buttons.
+            h("textarea", {
                 class: "config-title-input",
-                value: config.name,
+                rows: 1,
+                spellcheck: false,
                 disabled: locked,
                 "aria-label": "Machine name",
+                oninput: event => fitTitle(event.target),
+                onkeydown: event => {
+                    // The name is one line: Enter finishes editing (and saves through change).
+                    if (event.key === "Enter") { event.preventDefault(); event.target.blur(); }
+                },
                 onchange: event => {
-                    const name = event.target.value.trim();
+                    const name = event.target.value.replace(/\s+/g, " ").trim();
                     if (name) editDraft(draft => { draft.name = name; }); else event.target.value = config.name;
                 }
-            }),
+            }, config.name),
             h("p", { class: "config-sub" }, def ? `${def.name} · ${summarize(def, config.settings)}` : `Unknown machine type "${config.machine}"`)),
         actions);
 
@@ -317,6 +325,7 @@ function renderDetail() {
     if (!def) {
         parts.push(h("div", { class: "banner error" }, "This configuration refers to a machine type that is not in defs/catalog.json."));
         detail.replaceChildren(...parts);
+        fitTitle(detail.querySelector(".config-title-input"));
         return;
     }
     if (!familySupported(def)) {
@@ -365,6 +374,7 @@ function renderDetail() {
         if (!locked) parts.push(renderApplyBar(dirty));
     }
     detail.replaceChildren(...parts);
+    fitTitle(detail.querySelector(".config-title-input"));
     updateRunHint();
 }
 
@@ -876,6 +886,24 @@ function updateRunHint() {
     try { locked = !!$("runFrame").contentDocument?.pointerLockElement; } catch { /* not loaded yet */ }
     hint.textContent = locked ? RUN_HINT_LOCKED : RUN_HINT;
     hint.classList.toggle("active", locked);
+}
+
+/** Grows the machine name's text area to fit its (wrapped) text. */
+function fitTitle(area) {
+    if (!area) return;
+    area.style.height = "auto";
+    area.style.height = `${area.scrollHeight}px`;
+}
+
+/**
+ * Focus mode: only the running machine's screen (the machine and its status column) is shown; the app
+ * bar, machine list, machine header and tabs are hidden. Toggled by the machine page's Focus button,
+ * which is told the new state so it can update its label.
+ */
+function setFocusMode(on) {
+    if (document.body.classList.contains("focus-mode") === on) return;
+    document.body.classList.toggle("focus-mode", on);
+    $("runFrame").contentWindow?.postMessage({ source: "pcjsmanager-app", type: "focusMode", detail: { on } }, location.origin);
 }
 
 function watchRunFrame() {
@@ -1511,6 +1539,7 @@ function wireStaticUI() {
     $("btnExportAll").addEventListener("click", exportAll);
     $("btnSettings").addEventListener("click", openSettingsDialog);
 
+    window.addEventListener("resize", () => fitTitle(document.querySelector(".config-title-input")));
     // The machine page reloads on Restart, so re-attach the mouse capture watcher on every load.
     $("runFrame").addEventListener("load", watchRunFrame);
     $("btnSidebar").addEventListener("click", () => setSidebarCollapsed(!document.body.classList.contains("sidebar-collapsed")));
@@ -1539,6 +1568,7 @@ function wireStaticUI() {
     window.addEventListener("message", event => {
         if (event.origin !== location.origin || event.data?.source !== "pcjsmanager-run") return;
         if (event.data.type === "error") toast(`Machine failed to start: ${event.data.detail}`, "error");
+        if (event.data.type === "toggleFocus") setFocusMode(!document.body.classList.contains("focus-mode"));
         if (event.data.type === "diskSaved" || event.data.type === "floppyRemembered") {
             // The machine page stored a hard disk from its Save C:/D: button, or remembered a floppy
             // loaded with its drive controls (and updated the saved machine).

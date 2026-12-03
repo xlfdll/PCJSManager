@@ -59,6 +59,8 @@ official GitHub repository (or copies them from a local PCjs clone) into the git
   classes. That needs PCjs's uncompiled build (`pcx86-uncompiled.js`, which also has the debugger), so
   every machine loads it: 3.6 MB instead of 0.5 MB, and measured just as fast (about 225 MHz either way
   for an XT at PCjs's top 305 MHz setting, on the development PC).
+  Below it, a mouse panel shows whether the mouse is captured (Esc releases it), and inside the manager a
+  *Focus* button hides everything but the machine and these panels (*Show panels* brings them back).
 - **Remembered floppies**: in a saved machine, a disk loaded with the drive controls under the screen
   (Load, or Mount for a file, which is then stored in this browser) becomes that drive's startup disk
   (Options tab: *Remember floppies loaded while running*, on by default).

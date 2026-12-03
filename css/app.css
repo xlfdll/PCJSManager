@@ -115,12 +115,16 @@ input[type="text"], input[type="search"], input[type="url"], select {
 }
 .title-block { min-width: 0; flex: 1 1 320px; }
 .config-title { font-size: 20px; padding: 3px 0; }
+/* A one-line text area that wraps long names (js/app.js grows it to fit). */
 .config-title-input {
-  font-size: 20px; font-weight: 600;
-  width: 100%; max-width: 560px;
-  padding: 2px 6px; margin-left: -7px;
+  display: block;
+  font: 600 20px/1.3 var(--font); color: inherit;
+  width: 100%;
+  padding: 2px 6px; margin: 0 0 0 -7px;
   border: 1px solid transparent; border-radius: var(--radius);
   background: transparent;
+  resize: none; overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .config-title-input:hover, .config-title-input:focus { border-color: var(--border); background: var(--panel); }
 .config-sub { margin: 2px 0 0; color: var(--muted); }
@@ -533,3 +537,12 @@ fieldset.tabpanel:disabled .btn { opacity: .65; cursor: default; }
 .apply-bar .apply-status { margin-right: auto; color: var(--muted); font-size: 13px; }
 .apply-bar.dirty { border-color: var(--warn-border); background: var(--warn-bg); box-shadow: var(--shadow); }
 .apply-bar.dirty .apply-status { color: var(--text); font-weight: 600; }
+
+/* ---------- Focus mode (the machine page's Focus button) ---------- */
+
+/* Only the running machine is left: no app bar, machine list, machine header or tabs. */
+body.focus-mode .appbar,
+body.focus-mode .sidebar,
+body.focus-mode #detailView { display: none; }
+body.focus-mode .run { flex: 1; height: auto; }
+@media (max-width: 760px) { body.focus-mode .run { flex: none; height: 100dvh; } }
