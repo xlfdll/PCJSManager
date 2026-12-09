@@ -85,7 +85,8 @@ input[type="text"], input[type="search"], input[type="url"], select {
 }
 .sidebar-head h1 { font-size: 15px; }
 
-.machine-list { list-style: none; margin: 0; padding: 0 8px 12px; overflow: auto; }
+/* The bottom padding leaves room for the copyright line under the last machine. */
+.machine-list { list-style: none; margin: 0; padding: 0 8px 28px; overflow: auto; }
 .list-empty { padding: 4px 8px; color: var(--muted); font-size: 13px; }
 
 .machine-item {
@@ -284,7 +285,7 @@ dialog .field { grid-template-columns: 110px minmax(0, 1fr); }
 /* ---------- Toasts ---------- */
 
 .toasts {
-  position: fixed; right: 16px; bottom: 28px; z-index: 100;
+  position: fixed; right: 16px; bottom: 16px; z-index: 100;
   display: flex; flex-direction: column; gap: 8px;
   max-width: min(420px, calc(100vw - 32px));
 }
@@ -542,11 +543,10 @@ body.focus-mode .run { flex: 1; height: auto; }
 
 /* ---------- Copyright ---------- */
 
-/* Bottom-right corner of the window on every screen; it never takes clicks from what is under it.
-   It keeps clear of the scroll bars at the right edge: on the Screen tab, the machine page's (15-30px
-   from the edge) next to the main area's reserved scroll bar gap (0-15px). */
+/* Bottom-left corner of the window on every screen, whether the machine list is shown or not (scroll
+   bars are all on the right). It never takes clicks from what is under it. */
 .copyright {
-  position: fixed; right: 40px; bottom: 4px; z-index: 50;
+  position: fixed; left: 12px; bottom: 4px; z-index: 50;
   color: var(--muted); font-size: 11px; line-height: 1.4;
   pointer-events: none; user-select: none;
 }
