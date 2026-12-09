@@ -542,9 +542,11 @@ body.focus-mode .run { flex: 1; height: auto; }
 
 /* ---------- Copyright ---------- */
 
-/* Bottom-right corner of the window on every screen; it never takes clicks from what is under it. */
+/* Bottom-right corner of the window on every screen; it never takes clicks from what is under it.
+   It keeps clear of the scroll bars at the right edge: on the Screen tab, the machine page's (15-30px
+   from the edge) next to the main area's reserved scroll bar gap (0-15px). */
 .copyright {
-  position: fixed; right: 10px; bottom: 4px; z-index: 50;
+  position: fixed; right: 40px; bottom: 4px; z-index: 50;
   color: var(--muted); font-size: 11px; line-height: 1.4;
   pointer-events: none; user-select: none;
 }
