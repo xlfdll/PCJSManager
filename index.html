@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PCjs Manager</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
@@ -11,7 +14,7 @@
   <header class="appbar">
     <div class="brand">
       <button type="button" class="btn icon" id="btnSidebar" aria-controls="sidebar" aria-expanded="true" title="Hide the machine list">☰</button>
-      <span class="brand-mark" aria-hidden="true">▣</span>
+      <img class="brand-mark" src="images/icon.svg" alt="" width="22" height="22">
       <span class="brand-name">PCjs Manager</span>
       <span class="brand-sub">PC machine manager for PCjs</span>
     </div>
@@ -19,6 +22,7 @@
       <button type="button" class="btn" id="btnImport">Import…</button>
       <button type="button" class="btn" id="btnExportAll">Export all</button>
       <button type="button" class="btn" id="btnSettings" aria-haspopup="dialog">⚙ Settings</button>
+      <button type="button" class="btn" id="btnAbout" aria-haspopup="dialog">ⓘ About</button>
     </div>
   </header>
 
@@ -62,6 +66,29 @@
       <div class="choice-list" id="diskSourceChoices" role="radiogroup" aria-labelledby="diskSourceTitle"></div>
       <div class="mirror-status" id="mirrorStatus" aria-live="polite"></div>
     </section>
+  </dialog>
+
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <div class="about-head">
+        <img src="images/icon.svg" alt="" width="96" height="96">
+        <div>
+          <h2 id="aboutTitle">PCjs Manager</h2>
+          <p class="hint">PC machine manager for PCjs</p>
+        </div>
+      </div>
+      <form method="dialog"><button class="btn" aria-label="Close">✕</button></form>
+    </div>
+    <p>Set up IBM PC and compatible machines, keep them in this browser with their disks, and run them
+      with the PCjs emulator.</p>
+    <dl class="about-list">
+      <dt>Source</dt>
+      <dd><a href="https://github.com/xlfdll/PCJSManager" target="_blank" rel="noopener">github.com/xlfdll/PCJSManager</a></dd>
+      <dt>Emulator</dt>
+      <dd><a href="https://www.pcjs.org/" target="_blank" rel="noopener">PCjs</a> PCx86 v2.26, © 2012–2026 Jeff Parsons
+        (<a href="https://www.pcjs.org/LICENSE.txt" target="_blank" rel="noopener">MIT License</a>)</dd>
+    </dl>
+    <p class="about-copyright">© 2026 Xlfdll Workstation</p>
   </dialog>
 
   <dialog id="addDialog" class="xwide" aria-labelledby="addDialogTitle">

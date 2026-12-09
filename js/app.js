@@ -1518,6 +1518,7 @@ function wireStaticUI() {
     });
     $("btnExportAll").addEventListener("click", exportAll);
     $("btnSettings").addEventListener("click", openSettingsDialog);
+    $("btnAbout").addEventListener("click", () => $("aboutDialog").showModal());
 
     window.addEventListener("resize", () => fitTitle(document.querySelector(".config-title-input")));
     $("btnShowPanels").addEventListener("click", () => setFocusMode(false));

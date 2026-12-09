@@ -27,8 +27,8 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
-.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-.brand-mark { color: var(--accent); font-size: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark { flex: none; width: 22px; height: 22px; }
 .brand-name { font-weight: 700; letter-spacing: .04em; }
 .brand-sub { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar-actions { display: flex; gap: 8px; }
@@ -550,3 +550,15 @@ body.focus-mode .run { flex: 1; height: auto; }
   color: var(--muted); font-size: 11px; line-height: 1.4;
   pointer-events: none; user-select: none;
 }
+
+/* ---------- About dialog ---------- */
+
+.about-head { display: flex; align-items: center; gap: 18px; }
+.about-head img { flex: none; }
+.about-head h2 { margin: 0; }
+#aboutDialog p { margin: 0 0 12px; }
+.about-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 14px; }
+.about-list dt { color: var(--muted); }
+.about-list dd { margin: 0; }
+#aboutDialog a { color: var(--accent); }
+#aboutDialog .about-copyright { margin: 0; color: var(--muted); font-size: 12.5px; }

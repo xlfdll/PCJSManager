@@ -96,6 +96,8 @@ Progressive Pro 386 are in `defs/machines/` but not listed in the catalog (see `
 index.html          manager UI
 run.html            emulator host page (loads PCjs, builds the machine from the URL hash)
 css/                styles
+images/icon.svg     app icon (browser tab, app bar, About dialog)
+images/apple-touch-icon.png, favicon.ico   the icon rendered from icon.svg (home screens, /favicon.ico)
 js/
   app.js            manager UI logic
   catalog.js        loads defs/, maps PCjs paths into pcjs/

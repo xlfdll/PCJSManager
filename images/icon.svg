@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>PCjs Manager</title>
+  <!-- Tile -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#2f6fd6"/>
+  <!-- Monitor: beige case, dark screen with a DOS prompt -->
+  <rect x="11" y="9" width="42" height="31" rx="4" fill="#ece6d3"/>
+  <rect x="15.5" y="13.5" width="33" height="22" rx="2" fill="#10151f"/>
+  <path d="M20 20l4.5 3.5-4.5 3.5" fill="none" stroke="#6ee08f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="27.5" y="26" width="8" height="2.6" rx=".6" fill="#6ee08f"/>
+  <!-- Stand -->
+  <path d="M26 40h12l1.5 4h-15z" fill="#d3cbb2"/>
+  <!-- System unit: floppy slot and power light -->
+  <rect x="8" y="44" width="48" height="11" rx="2.5" fill="#ece6d3"/>
+  <rect x="13" y="48" width="18" height="3" rx="1.2" fill="#7f7966"/>
+  <circle cx="48.5" cy="49.5" r="2" fill="#3cb371"/>
+</svg>
