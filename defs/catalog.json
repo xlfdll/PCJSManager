@@ -1,7 +1,7 @@
 {
   "runtime": {
     "@note": "PCjs-native paths (as in the PCjs repo). They are served from the gitignored pcjs/ folder; scripts/sync-pcjs.ps1 copies every /machines/... or /assets/... path found in defs/.",
-    "script": "/machines/pcx86/releases/2.26/pcx86-uncompiled.js",
+    "script": "/machines/pcx86/releases/2.32/pcx86-uncompiled.js",
     "@script": "PCjs's uncompiled build, loaded by run.html for every machine: it contains the debugger, and the drive activity lights (js/status.js) hook its FDC and HDC classes. Measured as fast as the compiled pcx86.js (3.6 MB instead of 0.5 MB to download).",
     "polyfill": "/assets/js/xslt-polyfill.min.js",
     "xsl": "/machines/pcx86/xsl/components.xsl",
